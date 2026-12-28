@@ -108,7 +108,7 @@ export const SettingsPage: React.FC = () => {
     setIsTestingEmail(true);
     try {
       await api.tasks.triggerMorningReminder(true);
-      toast.success('Live test email delivered to gowthamthangaraj18@gmail.com! Check your inbox.');
+      toast.success(`Test email dispatched to ${user?.email || 'your account'}`);
     } catch (err: any) {
       toast.error('Failed to send test email');
     } finally {

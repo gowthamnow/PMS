@@ -4,25 +4,77 @@
 
 @layer base {
   :root {
+    /* Light Mode Semantic Surfaces (Neutral Enterprise Slate) */
+    --bg-app: 248 250 252;          /* #F8FAFC */
+    --bg-surface: 255 255 255;      /* #FFFFFF */
+    --bg-subtle: 241 245 249;       /* #F1F5F9 */
+    --bg-hover: 241 245 249;        /* #F1F5F9 */
+    --bg-elevated: 255 255 255;     /* #FFFFFF */
+
+    /* Light Mode Borders */
+    --border-default: 226 232 240;  /* #E2E8F0 */
+    --border-subtle: 241 245 249;   /* #F1F5F9 */
+    --border-strong: 203 213 225;   /* #CBD5E1 */
+
+    /* Light Mode Typography */
+    --text-primary: 15 23 42;       /* #0F172A */
+    --text-secondary: 71 85 105;    /* #475569 */
+    --text-muted: 100 116 139;      /* #64748B */
+
+    /* Dynamic Accent Palette (Default: Industrial Copper/Amber) */
     --accent-base: #D97706;
     --accent-hover: #B45309;
-    --accent-light: #FEF3C7;
-    --accent-ring: rgba(217, 119, 6, 0.35);
+    --accent-light: #FFFBEB;
+    --accent-light-strong: #FEF3C7;
+    --accent-text: #92400E;
+    --accent-ring: rgba(217, 119, 6, 0.25);
+
+    color-scheme: light;
+  }
+
+  html.dark {
+    /* Dark Mode Semantic Surfaces (Obsidian Graphite) */
+    --bg-app: 9 13 22;              /* #090D16 */
+    --bg-surface: 15 23 42;         /* #0F172A */
+    --bg-subtle: 23 32 51;          /* #172033 */
+    --bg-hover: 30 41 59;           /* #1E293B */
+    --bg-elevated: 23 32 51;        /* #172033 */
+
+    /* Dark Mode Borders */
+    --border-default: 30 41 59;     /* #1E293B */
+    --border-subtle: 23 32 51;      /* #172033 */
+    --border-strong: 51 65 85;      /* #334155 */
+
+    /* Dark Mode Typography */
+    --text-primary: 241 245 249;    /* #F1F5F9 */
+    --text-secondary: 148 163 184;  /* #94A3B8 */
+    --text-muted: 100 116 139;      /* #64748B */
+
+    /* Dark Mode Accent Soft Backgrounds */
+    --accent-light: rgba(217, 119, 6, 0.14);
+    --accent-light-strong: rgba(217, 119, 6, 0.24);
+    --accent-text: #FCD34D;
+
+    color-scheme: dark;
+  }
+
+  html {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    background-color: #FAFAF8;
-    color: #1E293B;
+    background-color: rgb(var(--bg-app));
+    color: rgb(var(--text-primary));
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition: background-color 0.15s ease, color 0.15s ease;
   }
 
-  /* Custom subtle scrollbar */
+  /* Subtle precision scrollbar */
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
   }
 
   ::-webkit-scrollbar-track {
@@ -30,135 +82,123 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #CBD5E1;
-    border-radius: 3px;
+    background: rgba(148, 163, 184, 0.45);
+    border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #94A3B8;
+    background: rgba(100, 116, 139, 0.7);
   }
 
-  /* Focus ring styling */
   *:focus-visible {
     outline: 2px solid var(--accent-base);
-    outline-offset: 1px;
+    outline-offset: 2px;
   }
 }
 
 /* ======================================================== */
-/* DARK MODE OVERRIDES (Obsidian Navy Charcoal)             */
+/* DARK MODE LEGACY UTILITY COMPATIBILITY                   */
+/* Ensures legacy pages using explicit white/slate utilities */
+/* render cleanly in dark mode until migrated to tokens.    */
 /* ======================================================== */
-html.dark body {
-  background-color: #0A0F1D !important;
-  color: #F1F5F9 !important;
-}
-
-html.dark .bg-background {
-  background-color: #0A0F1D !important;
-}
-
 html.dark .bg-white {
-  background-color: #111827 !important;
+  background-color: rgb(var(--bg-surface));
 }
 
 html.dark .bg-slate-50,
+html.dark .bg-slate-50\/80,
 html.dark .bg-slate-50\/70,
 html.dark .bg-slate-50\/60,
-html.dark .bg-slate-50\/40,
-html.dark .bg-panel {
-  background-color: #1A2234 !important;
+html.dark .bg-slate-50\/50,
+html.dark .bg-slate-50\/40 {
+  background-color: rgb(var(--bg-subtle));
 }
 
-html.dark .bg-slate-100 {
-  background-color: #242E42 !important;
+html.dark .bg-slate-100,
+html.dark .bg-slate-100\/70,
+html.dark .bg-slate-100\/80 {
+  background-color: rgb(var(--bg-hover));
 }
 
-html.dark .border-border,
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-50\/80:hover,
+html.dark .hover\:bg-slate-50\/40:hover,
+html.dark .hover\:bg-slate-100:hover {
+  background-color: rgb(var(--bg-hover));
+}
+
+html.dark .border-slate-100,
 html.dark .border-slate-200,
-html.dark .border-slate-100 {
-  border-color: #2D3748 !important;
+html.dark .border-slate-200\/80 {
+  border-color: rgb(var(--border-default));
 }
 
-html.dark .text-text-primary,
+html.dark .border-slate-300 {
+  border-color: rgb(var(--border-strong));
+}
+
 html.dark .text-slate-900,
 html.dark .text-slate-800 {
-  color: #F8FAFC !important;
+  color: rgb(var(--text-primary));
 }
 
-html.dark .text-text-secondary,
 html.dark .text-slate-700,
 html.dark .text-slate-600 {
-  color: #CBD5E1 !important;
+  color: rgb(var(--text-secondary));
 }
 
-html.dark .text-text-muted,
 html.dark .text-slate-500,
 html.dark .text-slate-400 {
-  color: #94A3B8 !important;
+  color: rgb(var(--text-muted));
+}
+
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgb(var(--border-default));
 }
 
 html.dark input,
 html.dark textarea,
 html.dark select {
-  background-color: #1A2234 !important;
-  color: #F8FAFC !important;
-  border-color: #374151 !important;
+  background-color: rgb(var(--bg-subtle));
+  color: rgb(var(--text-primary));
+  border-color: rgb(var(--border-strong));
 }
 
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #64748B !important;
+  color: rgb(var(--text-muted));
 }
 
 html.dark .shadow-card,
 html.dark .shadow-subtle,
 html.dark .shadow-lg,
-html.dark .shadow-md {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45) !important;
-}
-
-html.dark .divide-border > :not([hidden]) ~ :not([hidden]),
-html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
-html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #2D3748 !important;
-}
-
-/* ======================================================== */
-/* DYNAMIC ACCENT OVERRIDES                                 */
-/* ======================================================== */
-.bg-copper-600,
-.bg-amber-600 {
-  background-color: var(--accent-base) !important;
-}
-
-.hover\:bg-copper-700:hover,
-.hover\:bg-amber-700:hover {
-  background-color: var(--accent-hover) !important;
-}
-
-.text-copper-600,
-.text-amber-600,
-.text-copper-700,
-.text-amber-700 {
-  color: var(--accent-base) !important;
-}
-
-.border-copper-500,
-.border-amber-500,
-.border-copper-600,
-.border-amber-600 {
-  border-color: var(--accent-base) !important;
-}
-
-.bg-copper-50,
-.bg-amber-50,
-.bg-copper-50\/40,
-.bg-amber-50\/40 {
-  background-color: var(--accent-light) !important;
+html.dark .shadow-md,
+html.dark .shadow-modal {
+  box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.5), 0 2px 6px -2px rgba(0, 0, 0, 0.35);
 }
 
 @layer utilities {
   .font-mono-code {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   }
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Smooth fade-in helper */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.18s ease-out;
 }

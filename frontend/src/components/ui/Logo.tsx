@@ -13,13 +13,13 @@ export const Logo: React.FC<LogoProps> = ({
   className,
 }) => {
   const iconSizes = {
-    sm: 'w-7 h-7',
-    md: 'w-9 h-9',
-    lg: 'w-12 h-12',
+    sm: 'w-7 h-7 rounded-lg',
+    md: 'w-9 h-9 rounded-lg',
+    lg: 'w-11 h-11 rounded-xl',
   };
 
   const titleSizes = {
-    sm: 'text-xs',
+    sm: 'text-[13px]',
     md: 'text-sm',
     lg: 'text-lg',
   };
@@ -27,79 +27,52 @@ export const Logo: React.FC<LogoProps> = ({
   const subSizes = {
     sm: 'text-[9px]',
     md: 'text-[10px]',
-    lg: 'text-xs',
+    lg: 'text-[11px]',
   };
 
   return (
-    <div className={cn('flex items-center gap-2.5 select-none group', className)}>
-      {/* Sleek Hardware Vector Emblem */}
+    <div className={cn('flex items-center gap-2.5 select-none', className)}>
+      {/* Minimal Geometric Engineering Mark */}
       <div
         className={cn(
-          'relative rounded-xl flex items-center justify-center shrink-0 shadow-sm transition-transform duration-300 group-hover:scale-105 overflow-hidden bg-gradient-to-br from-amber-600 via-amber-700 to-slate-900 p-1.5 border border-amber-400/40',
+          'relative flex items-center justify-center shrink-0 bg-slate-900 dark:bg-copper-600 text-white shadow-subtle border border-slate-800 dark:border-transparent',
           iconSizes[size]
         )}
       >
-        {/* Glowing Circuit Lines SVG */}
         <svg
-          viewBox="0 0 100 100"
-          className="w-full h-full text-white"
+          viewBox="0 0 24 24"
+          className="w-[62%] h-[62%]"
           fill="none"
-          xmlns="http://www.w3.org/2000/svg"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
         >
-          {/* Outer Octagon Edge */}
-          <polygon
-            points="30,5 70,5 95,30 95,70 70,95 30,95 5,70 5,30"
-            stroke="#FDE68A"
-            strokeWidth="3.5"
-            strokeOpacity="0.8"
-            fill="none"
-          />
-          {/* Inner Traces */}
-          <line x1="50" y1="5" x2="50" y2="28" stroke="#FDE68A" strokeWidth="3" />
-          <line x1="50" y1="72" x2="50" y2="95" stroke="#FDE68A" strokeWidth="3" />
-          <line x1="5" y1="50" x2="28" y2="50" stroke="#FDE68A" strokeWidth="3" />
-          <line x1="72" y1="50" x2="95" y2="50" stroke="#FDE68A" strokeWidth="3" />
-          {/* Corner Traces */}
-          <line x1="18" y1="18" x2="35" y2="35" stroke="#FBBF24" strokeWidth="2.5" />
-          <line x1="82" y1="18" x2="65" y2="35" stroke="#FBBF24" strokeWidth="2.5" />
-          <line x1="18" y1="82" x2="35" y2="65" stroke="#FBBF24" strokeWidth="2.5" />
-          <line x1="82" y1="82" x2="65" y2="65" stroke="#FBBF24" strokeWidth="2.5" />
-          {/* Center Microchip Core */}
-          <rect
-            x="34"
-            y="34"
-            width="32"
-            height="32"
-            rx="6"
-            fill="#FFFFFF"
-            className="drop-shadow-xs"
-          />
-          {/* Pulse Node Core */}
-          <circle cx="50" cy="50" r="7" fill="#D97706" />
-          <circle cx="50" cy="50" r="3.5" fill="#FFFFFF" />
+          <rect x="6" y="6" width="12" height="12" rx="2" />
+          <circle cx="12" cy="12" r="2.2" className="fill-copper-500 stroke-copper-500 dark:fill-white dark:stroke-white" />
+          <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
         </svg>
       </div>
 
       {/* Brand Typography */}
       {showText && (
         <div className="flex flex-col min-w-0 leading-none">
-          <div className="flex items-center gap-1.5">
-            <span
-              className={cn(
-                'font-extrabold tracking-tight text-slate-900 group-hover:text-amber-700 transition-colors',
-                titleSizes[size]
-              )}
-            >
-              ENGINEERING<span className="text-amber-600 ml-1">PMS</span>
-            </span>
-          </div>
           <span
             className={cn(
-              'font-mono tracking-widest uppercase text-slate-500 font-semibold mt-1',
+              'font-semibold tracking-tight text-text-primary whitespace-nowrap',
+              titleSizes[size]
+            )}
+          >
+            Engineering <span className="text-copper-600">PMS</span>
+          </span>
+          <span
+            className={cn(
+              'font-mono tracking-[0.14em] uppercase text-text-muted mt-1 whitespace-nowrap',
               subSizes[size]
             )}
           >
-            PCB &bull; HW &bull; FIRMWARE
+            HW &middot; PCB &middot; FW
           </span>
         </div>
       )}

@@ -136,7 +136,7 @@ export const ProjectsPage: React.FC = () => {
       header: 'Workspace',
       render: (p) => (
         <span className="text-xs text-text-secondary">
-          {p.workspace_name ? `🏢 ${p.workspace_name}` : '—'}
+          {p.workspace_name || '—'}
         </span>
       ),
     },

@@ -20,7 +20,6 @@ export interface TableProps<T> {
   emptyIcon?: React.ReactNode;
   onRowClick?: (item: T) => void;
   rowKey?: (item: T, index: number) => string | number;
-  // Pagination
   page?: number;
   totalPages?: number;
   totalCount?: number;
@@ -44,16 +43,21 @@ export function Table<T>({
   className,
 }: TableProps<T>) {
   return (
-    <div className={cn('w-full flex flex-col bg-white border border-border rounded-lg overflow-hidden', className)}>
+    <div
+      className={cn(
+        'w-full flex flex-col bg-surface border border-border rounded-xl overflow-hidden shadow-subtle',
+        className
+      )}
+    >
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse text-sm">
+        <table className="w-full text-left border-collapse text-[13px]">
           <thead>
-            <tr className="border-b border-border bg-slate-50/80">
+            <tr className="border-b border-border bg-surface-subtle">
               {columns.map((col) => (
                 <th
                   key={col.key}
                   className={cn(
-                    'px-4 py-2.5 text-xs font-semibold text-text-secondary uppercase tracking-wider select-none whitespace-nowrap',
+                    'px-4 py-2.5 text-[11px] font-semibold text-text-muted uppercase tracking-wider select-none whitespace-nowrap',
                     col.headerClassName
                   )}
                 >
@@ -67,18 +71,18 @@ export function Table<T>({
               Array.from({ length: skeletonRowCount }).map((_, rIdx) => (
                 <tr key={`skeleton-${rIdx}`} className="animate-pulse">
                   {columns.map((col, cIdx) => (
-                    <td key={`skeleton-cell-${cIdx}`} className="px-4 py-3">
-                      <div className="h-4 bg-slate-200 rounded w-4/5" />
+                    <td key={`skeleton-cell-${cIdx}`} className="px-4 py-3.5">
+                      <div className="h-3.5 bg-surface-hover rounded w-4/5" />
                     </td>
                   ))}
                 </tr>
               ))
             ) : data.length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-4 py-12 text-center text-text-muted">
+                <td colSpan={columns.length} className="px-4 py-14 text-center text-text-muted">
                   <div className="flex flex-col items-center justify-center gap-2">
                     {emptyIcon}
-                    <p className="text-sm font-medium text-text-secondary">{emptyMessage}</p>
+                    <p className="text-[13px] font-medium text-text-secondary">{emptyMessage}</p>
                   </div>
                 </td>
               </tr>
@@ -91,7 +95,7 @@ export function Table<T>({
                     onClick={() => onRowClick?.(item)}
                     className={cn(
                       'transition-colors',
-                      onRowClick ? 'cursor-pointer hover:bg-slate-50/80' : 'hover:bg-slate-50/40'
+                      onRowClick ? 'cursor-pointer hover:bg-surface-hover' : 'hover:bg-surface-subtle/60'
                     )}
                   >
                     {columns.map((col) => (
@@ -110,13 +114,12 @@ export function Table<T>({
         </table>
       </div>
 
-      {/* Pagination controls */}
       {totalPages !== undefined && totalPages > 1 && (
-        <div className="px-4 py-2.5 border-t border-border bg-slate-50/50 flex items-center justify-between text-xs text-text-secondary">
-          <div>
+        <div className="px-4 py-2.5 border-t border-border bg-surface-subtle flex items-center justify-between text-xs text-text-secondary">
+          <div className="tabular-nums">
             {totalCount !== undefined ? (
               <span>
-                Total <strong className="font-semibold text-text-primary">{totalCount}</strong> entries
+                <strong className="font-semibold text-text-primary">{totalCount}</strong> total
               </span>
             ) : (
               <span>
@@ -136,7 +139,7 @@ export function Table<T>({
               <ChevronLeft className="w-3.5 h-3.5" />
               Prev
             </Button>
-            <span className="px-2 font-medium text-text-primary">
+            <span className="px-2 font-mono text-[11px] font-medium text-text-primary tabular-nums">
               {page} / {totalPages}
             </span>
             <Button

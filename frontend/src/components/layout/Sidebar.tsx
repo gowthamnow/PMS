@@ -4,19 +4,19 @@ import { useAuth } from '../../lib/auth';
 import { cn } from '../../lib/utils';
 import {
   LayoutDashboard,
-  FolderOpen,
+  FolderKanban,
   CheckSquare,
   MessageSquare,
   Users,
   Clock,
-  BarChart2,
+  BarChart3,
   Bell,
   Settings,
   UserCog,
-  Settings2,
-  ChevronLeft,
-  ChevronRight,
-  Sparkles,
+  ShieldCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -24,18 +24,24 @@ import { Logo } from '../ui/Logo';
 
 interface NavItem {
   label: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   href: string;
   badge?: number;
-  badgeText?: string;
 }
 
 export interface SidebarProps {
   isCollapsed: boolean;
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
   onToggleCollapse: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse }) => {
+export const Sidebar: React.FC<SidebarProps> = ({
+  isCollapsed,
+  isMobileOpen = false,
+  onCloseMobile,
+  onToggleCollapse,
+}) => {
   const { user } = useAuth();
   const location = useLocation();
 
@@ -47,14 +53,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
 
   const unreadCount = unreadData?.count || 0;
 
-  const mainNavItems: NavItem[] = [
+  const coreNavItems: NavItem[] = [
     { label: 'Dashboard', icon: LayoutDashboard, href: '/dashboard' },
-    { label: 'Projects', icon: FolderOpen, href: '/projects' },
+    { label: 'Projects', icon: FolderKanban, href: '/projects' },
     { label: 'Tasks', icon: CheckSquare, href: '/tasks' },
     { label: 'Messages', icon: MessageSquare, href: '/messages' },
+  ];
+
+  const opsNavItems: NavItem[] = [
     { label: 'Team', icon: Users, href: '/team' },
     { label: 'Timesheet', icon: Clock, href: '/timesheet' },
-    { label: 'Reports', icon: BarChart2, href: '/reports' },
+    { label: 'Reports', icon: BarChart3, href: '/reports' },
     {
       label: 'Notifications',
       icon: Bell,
@@ -63,162 +72,140 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, onToggleCollapse 
     },
   ];
 
-  const adminNavItems = [
-    { label: 'Users', icon: UserCog, href: '/admin/users' },
-    { label: 'System', icon: Settings2, href: '/admin/system' },
+  const adminNavItems: NavItem[] = [
+    { label: 'Users & Access', icon: UserCog, href: '/admin/users' },
+    { label: 'System', icon: ShieldCheck, href: '/admin/system' },
   ];
+
+  const renderNavLink = (item: NavItem) => {
+    const Icon = item.icon;
+    const isActive =
+      location.pathname === item.href ||
+      (item.href !== '/dashboard' && location.pathname.startsWith(item.href));
+
+    return (
+      <NavLink
+        key={item.href}
+        to={item.href}
+        title={isCollapsed ? item.label : undefined}
+        className={cn(
+          'flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium transition-colors relative group',
+          isActive
+            ? 'bg-copper-50 text-copper-800 font-semibold'
+            : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary',
+          isCollapsed && 'lg:justify-center lg:px-2'
+        )}
+      >
+        {isActive && (
+          <span
+            className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-full bg-copper-600"
+            aria-hidden="true"
+          />
+        )}
+        <Icon
+          className={cn(
+            'w-[17px] h-[17px] shrink-0 transition-colors',
+            isActive ? 'text-copper-600' : 'text-text-muted group-hover:text-text-secondary'
+          )}
+        />
+        <span className={cn('truncate flex-1', isCollapsed && 'lg:hidden')}>{item.label}</span>
+        {item.badge !== undefined && (
+          <span
+            className={cn(
+              'font-mono text-[10px] font-semibold leading-none rounded-full tabular-nums',
+              isCollapsed
+                ? 'lg:absolute lg:top-1.5 lg:right-1.5 lg:w-2 lg:h-2 lg:p-0 bg-red-500 text-transparent lg:overflow-hidden'
+                : 'px-1.5 py-0.5 bg-red-500 text-white'
+            )}
+          >
+            {item.badge}
+          </span>
+        )}
+      </NavLink>
+    );
+  };
 
   return (
     <aside
       className={cn(
-        'fixed top-0 left-0 bottom-0 z-30 bg-white border-r border-border transition-all duration-300 flex flex-col',
-        isCollapsed ? 'w-[64px]' : 'w-[240px]'
+        'fixed top-0 left-0 bottom-0 z-40 bg-surface border-r border-border transition-all duration-200 flex flex-col',
+        isCollapsed ? 'lg:w-[64px]' : 'lg:w-[236px]',
+        'w-[260px]',
+        isMobileOpen ? 'translate-x-0 shadow-modal' : '-translate-x-full lg:translate-x-0'
       )}
     >
-      {/* Brand Header with Attractive Hardware Vector Logo */}
-      <div className="h-[60px] border-b border-border flex items-center px-3.5 justify-between bg-slate-50/50 overflow-hidden">
-        <Logo size="sm" showText={!isCollapsed} />
+      {/* Brand Header */}
+      <div
+        className={cn(
+          'h-[56px] border-b border-border flex items-center px-3.5 justify-between shrink-0',
+          isCollapsed && 'lg:justify-center lg:px-2'
+        )}
+      >
+        <NavLink to="/dashboard" className="min-w-0">
+          <Logo size="sm" showText={!isCollapsed || isMobileOpen} />
+        </NavLink>
+        <button
+          type="button"
+          onClick={onCloseMobile}
+          className="lg:hidden p-1.5 rounded-md text-text-muted hover:text-text-primary hover:bg-surface-hover"
+          aria-label="Close navigation menu"
+        >
+          <X className="w-4 h-4" />
+        </button>
       </div>
 
-      {/* Navigation Body */}
-      <div className="flex-1 overflow-y-auto py-3 px-2 flex flex-col gap-1">
-        {/* Main Nav */}
+      {/* Navigation Sections */}
+      <nav className="flex-1 overflow-y-auto py-3 px-2.5 flex flex-col gap-4" aria-label="Main navigation">
         <div className="flex flex-col gap-0.5">
           {!isCollapsed && (
-            <div className="px-2.5 py-1.5 mb-1.5 bg-slate-50 border border-slate-200/80 rounded-md flex items-center justify-between">
-              <div className="flex items-center gap-1.5 overflow-hidden">
-                <span className="text-xs">🏢</span>
-                <span
-                  className="text-[11px] font-semibold text-slate-800 truncate max-w-[125px]"
-                  title={user?.workspace_name || (user?.role === 'ADMIN' ? 'All Workspaces (Admin)' : 'Engineering Workspace')}
-                >
-                  {user?.workspace_name || (user?.role === 'ADMIN' ? 'All Workspaces' : 'Engineering Workspace')}
-                </span>
-              </div>
-              {user?.role === 'ADMIN' && (
-                <NavLink
-                  to="/admin/users?tab=workspaces"
-                  className="text-[10px] text-copper-600 hover:text-copper-700 font-semibold hover:underline shrink-0"
-                  title="Switch workspace"
-                >
-                  Switch
-                </NavLink>
-              )}
-            </div>
+            <span className="px-2.5 mb-1 text-[10px] font-semibold tracking-wider uppercase text-text-muted">
+              Workspace
+            </span>
           )}
-          {mainNavItems.map((item) => {
-            const Icon = item.icon;
-            const isActive =
-              location.pathname === item.href ||
-              (item.href !== '/dashboard' && location.pathname.startsWith(item.href));
-
-            return (
-              <NavLink
-                key={item.href}
-                to={item.href}
-                title={isCollapsed ? item.label : undefined}
-                className={cn(
-                  'flex items-center gap-3 px-2.5 py-2 rounded-[5px] text-xs font-medium transition-colors group relative',
-                  isActive
-                    ? 'bg-copper-50 text-copper-800 border-l-[3px] border-copper-600 font-semibold pl-[9px]'
-                    : 'text-text-secondary hover:bg-slate-100 hover:text-text-primary'
-                )}
-              >
-                <Icon
-                  className={cn(
-                    'w-4 h-4 shrink-0 transition-colors',
-                    isActive ? 'text-copper-700' : 'text-text-muted group-hover:text-text-secondary'
-                  )}
-                />
-                {!isCollapsed && <span className="truncate flex-1">{item.label}</span>}
-                {item.badgeText && !isCollapsed && (
-                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white tracking-wider">
-                    {item.badgeText}
-                  </span>
-                )}
-                {item.badge !== undefined && (
-                  <span
-                    className={cn(
-                      'font-mono text-[10px] font-bold px-1.5 py-0.2 rounded-full',
-                      isCollapsed
-                        ? 'absolute top-1 right-1 w-2 h-2 p-0 bg-red-600'
-                        : 'bg-red-500 text-white'
-                    )}
-                  >
-                    {!isCollapsed && item.badge}
-                  </span>
-                )}
-              </NavLink>
-            );
-          })}
+          {coreNavItems.map(renderNavLink)}
         </div>
 
-        {/* Admin Nav */}
+        <div className="flex flex-col gap-0.5">
+          {!isCollapsed && (
+            <span className="px-2.5 mb-1 text-[10px] font-semibold tracking-wider uppercase text-text-muted">
+              Operations
+            </span>
+          )}
+          {opsNavItems.map(renderNavLink)}
+        </div>
+
         {user?.role === 'ADMIN' && (
-          <div className="flex flex-col gap-0.5 mt-3 pt-3 border-t border-border">
+          <div className="flex flex-col gap-0.5 pt-2 border-t border-border">
             {!isCollapsed && (
-              <span className="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-text-muted uppercase">
-                Administration
+              <span className="px-2.5 mb-1 text-[10px] font-semibold tracking-wider uppercase text-text-muted">
+                Admin
               </span>
             )}
-            {adminNavItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = location.pathname.startsWith(item.href);
-
-              return (
-                <NavLink
-                  key={item.href}
-                  to={item.href}
-                  title={isCollapsed ? item.label : undefined}
-                  className={cn(
-                    'flex items-center gap-3 px-2.5 py-2 rounded-[5px] text-xs font-medium transition-colors group relative',
-                    isActive
-                      ? 'bg-copper-50 text-copper-800 border-l-[3px] border-copper-600 font-semibold pl-[9px]'
-                      : 'text-text-secondary hover:bg-slate-100 hover:text-text-primary'
-                  )}
-                >
-                  <Icon
-                    className={cn(
-                      'w-4 h-4 shrink-0 transition-colors',
-                      isActive ? 'text-copper-700' : 'text-text-muted group-hover:text-text-secondary'
-                    )}
-                  />
-                  {!isCollapsed && <span className="truncate flex-1">{item.label}</span>}
-                </NavLink>
-              );
-            })}
+            {adminNavItems.map(renderNavLink)}
           </div>
         )}
-      </div>
+      </nav>
 
-      {/* Footer / Settings & Collapse Button */}
-      <div className="p-2 border-t border-border flex flex-col gap-1 bg-slate-50/40">
-        <NavLink
-          to="/settings"
-          title={isCollapsed ? 'Settings' : undefined}
-          className={cn(
-            'flex items-center gap-3 px-2.5 py-2 rounded-[5px] text-xs font-medium transition-colors text-text-secondary hover:bg-slate-100 hover:text-text-primary',
-            location.pathname === '/settings' &&
-              'bg-copper-50 text-copper-800 border-l-[3px] border-copper-600 pl-[9px] font-semibold'
-          )}
-        >
-          <Settings className="w-4 h-4 text-text-muted shrink-0" />
-          {!isCollapsed && <span>Settings</span>}
-        </NavLink>
+      {/* Footer: Settings + Collapse Toggle */}
+      <div className="p-2.5 border-t border-border flex flex-col gap-1 shrink-0">
+        {renderNavLink({ label: 'Settings', icon: Settings, href: '/settings' })}
 
         <button
           type="button"
           onClick={onToggleCollapse}
-          className="flex items-center justify-center p-1.5 rounded text-text-muted hover:text-text-primary hover:bg-slate-100 transition-colors mt-1"
+          className={cn(
+            'hidden lg:flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors',
+            isCollapsed && 'justify-center px-2'
+          )}
           aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {isCollapsed ? (
-            <ChevronRight className="w-4 h-4" />
+            <PanelLeftOpen className="w-[17px] h-[17px] shrink-0" />
           ) : (
-            <div className="flex items-center gap-2 text-xs text-text-secondary w-full px-1">
-              <ChevronLeft className="w-4 h-4 text-text-muted" />
-              <span>Collapse Sidebar</span>
-            </div>
+            <>
+              <PanelLeftClose className="w-[17px] h-[17px] shrink-0" />
+              <span className="truncate">Collapse</span>
+            </>
           )}
         </button>
       </div>

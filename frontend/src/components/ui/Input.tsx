@@ -18,7 +18,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="text-xs font-semibold text-text-secondary select-none tracking-wide"
+            className="text-xs font-medium text-text-secondary select-none"
           >
             {label}
             {props.required && <span className="text-red-500 ml-1">*</span>}
@@ -35,10 +35,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             disabled={disabled}
             className={cn(
-              'w-full bg-white border rounded-[5px] text-sm text-text-primary placeholder:text-text-muted px-3 py-2 transition-colors',
-              'focus:outline-none focus:ring-1 focus:ring-copper-500 focus:border-copper-500',
-              'disabled:bg-slate-50 disabled:text-text-muted disabled:cursor-not-allowed',
-              error ? 'border-red-500 focus:ring-red-500 focus:border-red-500' : 'border-border',
+              'w-full h-9 bg-surface border rounded-md text-[13px] text-text-primary placeholder:text-text-muted px-3 transition-colors',
+              'focus:outline-none focus:ring-2 focus:ring-copper-500/25 focus:border-copper-600',
+              'disabled:bg-surface-subtle disabled:text-text-muted disabled:cursor-not-allowed',
+              error ? 'border-red-500 focus:ring-red-500/25 focus:border-red-500' : 'border-border',
               leftIcon && 'pl-9',
               rightIcon && 'pr-9',
               className
@@ -54,7 +54,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {error ? (
           <p className="text-xs text-red-600 font-medium">{error}</p>
         ) : hint ? (
-          <p className="text-xs text-text-muted">{hint}</p>
+          <p className="text-[11px] text-text-muted">{hint}</p>
         ) : null}
       </div>
     );

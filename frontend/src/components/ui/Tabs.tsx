@@ -17,7 +17,7 @@ export interface TabsProps {
 
 export const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange, className }) => {
   return (
-    <div className={cn('border-b border-border flex items-center gap-6 overflow-x-auto', className)}>
+    <div className={cn('border-b border-border flex items-center gap-5 overflow-x-auto', className)}>
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
         return (
@@ -26,10 +26,10 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange, className
             type="button"
             onClick={() => onChange(tab.id)}
             className={cn(
-              'group inline-flex items-center gap-2 py-3 px-1 text-sm font-medium border-b-2 transition-all whitespace-nowrap focus:outline-none',
+              'group inline-flex items-center gap-2 py-2.5 px-0.5 text-[13px] font-medium border-b-2 transition-colors whitespace-nowrap focus:outline-none',
               isActive
-                ? 'border-copper-600 text-copper-700 font-semibold'
-                : 'border-transparent text-text-secondary hover:text-text-primary hover:border-slate-300'
+                ? 'border-copper-600 text-text-primary font-semibold'
+                : 'border-transparent text-text-secondary hover:text-text-primary hover:border-border-strong'
             )}
           >
             {tab.icon && (
@@ -46,10 +46,10 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange, className
             {tab.count !== undefined && (
               <span
                 className={cn(
-                  'ml-1 text-xs px-1.5 py-0.5 rounded-full font-mono',
+                  'ml-0.5 text-[11px] px-1.5 py-0.5 rounded-full font-mono tabular-nums leading-none',
                   isActive
-                    ? 'bg-copper-100 text-copper-800'
-                    : 'bg-slate-100 text-text-muted group-hover:bg-slate-200'
+                    ? 'bg-copper-50 text-copper-800'
+                    : 'bg-surface-subtle text-text-muted group-hover:text-text-secondary'
                 )}
               >
                 {tab.count}

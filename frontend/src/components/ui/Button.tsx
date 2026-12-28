@@ -29,28 +29,28 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseClasses =
-      'inline-flex items-center justify-center font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-copper-500 disabled:opacity-50 disabled:pointer-events-none select-none rounded-[5px]';
+      'inline-flex items-center justify-center font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-copper-500/40 disabled:opacity-50 disabled:pointer-events-none select-none rounded-md cursor-pointer';
 
     const variantClasses: Record<ButtonVariant, string> = {
       primary:
-        'bg-copper-600 hover:bg-copper-700 text-white shadow-subtle border border-copper-700 active:bg-copper-800',
+        'bg-copper-600 hover:bg-copper-700 text-white shadow-subtle border border-transparent',
       secondary:
-        'bg-white border border-border text-text-primary hover:bg-slate-50 active:bg-slate-100 shadow-subtle',
+        'bg-surface border border-border text-text-primary hover:bg-surface-hover shadow-subtle',
       outline:
-        'bg-transparent border border-border text-text-primary hover:bg-slate-50 active:bg-slate-100 shadow-subtle',
+        'bg-transparent border border-border text-text-primary hover:bg-surface-hover',
       ghost:
-        'bg-transparent text-text-secondary hover:bg-slate-100 hover:text-text-primary active:bg-slate-200',
+        'bg-transparent text-text-secondary hover:bg-surface-hover hover:text-text-primary',
       danger:
-        'bg-red-600 hover:bg-red-700 text-white shadow-subtle border border-red-700 active:bg-red-800',
+        'bg-red-600 hover:bg-red-700 text-white shadow-subtle border border-transparent',
     };
 
     const sizeClasses: Record<ButtonSize, string> = {
-      sm: 'text-xs px-2.5 py-1.5 gap-1.5 h-7',
-      md: 'text-sm px-3.5 py-2 gap-2 h-9',
-      lg: 'text-base px-4 py-2.5 gap-2.5 h-11',
+      sm: 'text-xs px-2.5 h-8 gap-1.5',
+      md: 'text-[13px] px-3.5 h-9 gap-2',
+      lg: 'text-sm px-4.5 h-10 gap-2',
     };
 
-    const spinnerColor = variant === 'secondary' || variant === 'ghost' ? 'copper' : 'white';
+    const spinnerColor = variant === 'secondary' || variant === 'ghost' || variant === 'outline' ? 'copper' : 'white';
 
     return (
       <button

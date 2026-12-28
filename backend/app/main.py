@@ -104,9 +104,9 @@ async def bootstrap_admin() -> None:
             await session.refresh(eng_user)
             logger.info("Test Engineer created successfully.")
         else:
-            eng_user.hashed_password = get_password_hash("Engineer2026#Secure")
-            eng_user.is_active = True
-            await session.commit()
+            if not eng_user.is_active:
+                eng_user.is_active = True
+                await session.commit()
 
         # Assign engineer only to "ENERGY METER" project so they have restricted access
         from app.models.project import Project, ProjectMember, ProjectRole

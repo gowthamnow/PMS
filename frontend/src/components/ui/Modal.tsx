@@ -58,25 +58,24 @@ export const Modal: React.FC<ModalProps> = ({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] transition-opacity"
+        className="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px] transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Modal Dialog Card */}
+      {/* Dialog */}
       <div
         className={cn(
-          'relative w-full bg-white rounded-lg border border-border shadow-modal flex flex-col z-10 max-h-[90vh] overflow-hidden my-auto',
+          'relative w-full bg-surface rounded-xl border border-border shadow-modal flex flex-col z-10 max-h-[90vh] overflow-hidden my-auto animate-fade-in',
           sizeClasses[size],
           className
         )}
       >
-        {/* Header */}
         {(title || description) && (
-          <div className="px-5 py-4 border-b border-border flex items-start justify-between gap-4 bg-slate-50/50">
+          <div className="px-5 py-4 border-b border-border flex items-start justify-between gap-4">
             <div>
               {title && (
-                <h3 className="text-base font-semibold text-text-primary tracking-tight">
+                <h3 className="text-[15px] font-semibold text-text-primary tracking-tight">
                   {title}
                 </h3>
               )}
@@ -87,7 +86,7 @@ export const Modal: React.FC<ModalProps> = ({
             <button
               onClick={onClose}
               type="button"
-              className="text-text-muted hover:text-text-primary p-1 rounded hover:bg-slate-100 transition-colors"
+              className="text-text-muted hover:text-text-primary p-1 rounded-md hover:bg-surface-hover transition-colors"
               aria-label="Close modal"
             >
               <X className="w-4 h-4" />
@@ -95,14 +94,12 @@ export const Modal: React.FC<ModalProps> = ({
           </div>
         )}
 
-        {/* Body */}
-        <div className="p-5 overflow-y-auto flex-1 text-sm text-text-primary">
+        <div className="p-5 overflow-y-auto flex-1 text-[13px] text-text-primary">
           {children}
         </div>
 
-        {/* Footer */}
         {footer && (
-          <div className="px-5 py-3 border-t border-border bg-slate-50 flex items-center justify-end gap-2.5">
+          <div className="px-5 py-3 border-t border-border bg-surface-subtle flex items-center justify-end gap-2">
             {footer}
           </div>
         )}
