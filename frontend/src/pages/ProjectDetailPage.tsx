@@ -19,6 +19,7 @@ import { TaskFilters, TaskFilterValues } from '../components/tasks/TaskFilters';
 import { TaskModal, TaskFormData } from '../components/tasks/TaskModal';
 import { formatDate, formatFileSize } from '../lib/utils';
 import { ProjectVaultExplorer } from '../components/vault/ProjectVaultExplorer';
+import { ProjectMilestonesTab } from '../components/projects/ProjectMilestonesTab';
 import {
   FolderOpen,
   Kanban,
@@ -36,6 +37,7 @@ import {
   Building2,
   ArrowRight,
   ArrowLeft,
+  Flag,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -145,6 +147,13 @@ export const ProjectDetailPage: React.FC = () => {
   const { data: attachments = [] } = useQuery({
     queryKey: ['attachments', { project_id: id }],
     queryFn: () => api.attachments.getAttachments({ project_id: id }),
+    enabled: !!id,
+  });
+
+  // 7. Fetch Milestones (for tab count badge)
+  const { data: milestones = [] } = useQuery({
+    queryKey: ['milestones', id],
+    queryFn: () => api.milestones.list(id!),
     enabled: !!id,
   });
 
@@ -275,6 +284,12 @@ export const ProjectDetailPage: React.FC = () => {
       label: 'Tasks',
       icon: <CheckCircle2 className="w-4 h-4" />,
       count: tasksData?.total || stats?.total_tasks || 0,
+    },
+    {
+      id: 'milestones',
+      label: 'Milestones',
+      icon: <Flag className="w-4 h-4" />,
+      count: milestones.length,
     },
     {
       id: 'team',
@@ -660,7 +675,12 @@ export const ProjectDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Tab 3: Team Members */}
+      {/* Tab 3: Milestones & Timeline */}
+      {activeTab === 'milestones' && (
+        <ProjectMilestonesTab projectId={project.id} canManage={isManagerOrAdmin} />
+      )}
+
+      {/* Tab 4: Team Members */}
       {activeTab === 'team' && (
         <div className="bg-surface p-5 rounded-xl border border-border shadow-subtle flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3 pb-3 border-b border-border">

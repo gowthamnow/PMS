@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.config import settings
 from app.api.deps import get_current_active_user, get_db
@@ -32,6 +33,7 @@ from app.schemas.user import (
     Token,
     UserLogin,
     UserPasswordChange,
+    UserPreferencesPayload,
     UserResponse,
 )
 from app.services.audit_service import log_audit
@@ -115,6 +117,80 @@ async def get_current_user_profile(
     current_user: User = Depends(get_current_active_user),
 ):
     return current_user
+
+
+_FORBIDDEN_PREF_KEYS = {
+    "pms_token",
+    "token",
+    "access_token",
+    "refresh_token",
+    "lobby_token",
+    "password",
+    "hashed_password",
+    "secret",
+    "api_key",
+}
+_MAX_PREFERENCES_BYTES = 32 * 1024
+
+
+def _strip_forbidden_pref_keys(obj):
+    if isinstance(obj, dict):
+        return {
+            k: _strip_forbidden_pref_keys(v)
+            for k, v in obj.items()
+            if isinstance(k, str) and k.lower() not in _FORBIDDEN_PREF_KEYS
+        }
+    if isinstance(obj, list):
+        return [_strip_forbidden_pref_keys(item) for item in obj]
+    return obj
+
+
+@router.get("/preferences")
+async def get_user_preferences(
+    current_user: User = Depends(get_current_active_user),
+):
+    return {"preferences": current_user.preferences or {}}
+
+
+@router.put("/preferences")
+async def update_user_preferences(
+    payload: UserPreferencesPayload,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    if not isinstance(payload.preferences, dict):
+        raise ValidationError("Preferences must be a JSON object")
+
+    cleaned = _strip_forbidden_pref_keys(payload.preferences)
+
+    try:
+        raw_serialized = json.dumps(cleaned)
+    except (TypeError, ValueError):
+        raise ValidationError("Preferences must be valid JSON-serializable data")
+
+    if len(raw_serialized.encode("utf-8")) > _MAX_PREFERENCES_BYTES:
+        raise ValidationError("Preferences payload exceeds maximum size of 32KB")
+
+    merged = dict(current_user.preferences or {})
+    merged.update(cleaned)
+
+    try:
+        merged_serialized = json.dumps(merged)
+    except (TypeError, ValueError):
+        raise ValidationError("Preferences must be valid JSON-serializable data")
+
+    if len(merged_serialized.encode("utf-8")) > _MAX_PREFERENCES_BYTES:
+        raise ValidationError("Merged preferences exceed maximum size of 32KB")
+
+    current_user.preferences = merged
+    flag_modified(current_user, "preferences")
+    current_user.updated_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(current_user)
+    return {
+        "preferences": current_user.preferences or {},
+        "message": "Preferences synced",
+    }
 
 
 @router.post("/change-password")

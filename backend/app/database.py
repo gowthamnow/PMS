@@ -54,6 +54,15 @@ async def init_db() -> None:
                 "ALTER TABLE projects ADD COLUMN IF NOT EXISTS workspace_id UUID REFERENCES workspaces(id) ON DELETE CASCADE;"
             )
         )
+        try:
+            async with conn.begin_nested():
+                await conn.execute(
+                    text(
+                        "ALTER TABLE users ADD COLUMN IF NOT EXISTS preferences JSONB DEFAULT '{}'::jsonb;"
+                    )
+                )
+        except Exception:
+            pass
 
         # Check if any workspace exists
         res = await conn.execute(text("SELECT id FROM workspaces LIMIT 1;"))

@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Any, Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.user import UserRole
@@ -68,12 +68,17 @@ class UserResponse(UserBase):
     id: uuid.UUID
     is_active: bool
     avatar_url: Optional[str] = None
+    preferences: Optional[dict[str, Any]] = None
     workspace_name: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     last_login: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class UserPreferencesPayload(BaseModel):
+    preferences: dict[str, Any] = Field(default_factory=dict)
 
 
 class Token(BaseModel):

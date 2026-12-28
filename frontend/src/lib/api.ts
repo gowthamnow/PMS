@@ -2,6 +2,8 @@ import axios, { AxiosInstance } from 'axios';
 import {
   User,
   Project,
+  Milestone,
+  MilestoneStatus,
   Workspace,
   Task,
   TaskComment,
@@ -96,6 +98,10 @@ export const api = {
     },
     resendLobbyAlert: (email: string): Promise<{ message: string }> =>
       apiClient.post('/auth/lobby-resend-alert', { email }),
+    getPreferences: (): Promise<{ preferences: Record<string, any> }> =>
+      apiClient.get('/auth/preferences'),
+    updatePreferences: (preferences: Record<string, any>): Promise<{ preferences: Record<string, any>; message?: string }> =>
+      apiClient.put('/auth/preferences', { preferences }),
   },
 
   users: {
@@ -429,6 +435,31 @@ export const api = {
       link.remove();
       window.URL.revokeObjectURL(url);
     },
+  },
+
+  milestones: {
+    list: (projectId: string): Promise<Milestone[]> =>
+      apiClient.get('/milestones', { params: { project_id: projectId } }),
+    get: (milestoneId: string): Promise<Milestone> =>
+      apiClient.get(`/milestones/${milestoneId}`),
+    create: (data: {
+      project_id: string;
+      title: string;
+      description?: string;
+      due_date?: string | null;
+      status?: MilestoneStatus;
+    }): Promise<Milestone> => apiClient.post('/milestones', data),
+    update: (
+      milestoneId: string,
+      data: {
+        title?: string;
+        description?: string;
+        due_date?: string | null;
+        status?: MilestoneStatus;
+      }
+    ): Promise<Milestone> => apiClient.put(`/milestones/${milestoneId}`, data),
+    delete: (milestoneId: string): Promise<{ message: string }> =>
+      apiClient.delete(`/milestones/${milestoneId}`),
   },
 
   aiOrchestrator: {

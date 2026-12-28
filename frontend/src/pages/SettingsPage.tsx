@@ -52,6 +52,10 @@ import {
   Building2,
   ArrowRight,
   Lock,
+  Cloud,
+  CloudUpload,
+  CloudDownload,
+  CloudOff,
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -647,6 +651,15 @@ export const SettingsPage: React.FC = () => {
   const [isTriggeringMorning, setIsTriggeringMorning] = useState(false);
   const [isTriggeringEvening, setIsTriggeringEvening] = useState(false);
   const [isRefreshingCache, setIsRefreshingCache] = useState(false);
+  const [isSavingCloud, setIsSavingCloud] = useState(false);
+  const [isLoadingCloud, setIsLoadingCloud] = useState(false);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>(
+    () => (localStorage.getItem('pms_prefs_last_synced') ? 'synced' : 'idle')
+  );
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(() =>
+    localStorage.getItem('pms_prefs_last_synced')
+  );
+  const autoSyncTimerRef = useRef<number | null>(null);
 
   const [showOldPw, setShowOldPw] = useState(false);
   const [showNewPw, setShowNewPw] = useState(false);
@@ -770,11 +783,118 @@ export const SettingsPage: React.FC = () => {
     );
   };
 
+  const collectLocalPreferences = (): Record<string, string> => {
+    const payload: Record<string, string> = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (
+        key &&
+        key.startsWith('pms_') &&
+        key !== 'pms_token' &&
+        key !== 'pms_prefs_last_synced'
+      ) {
+        const val = localStorage.getItem(key);
+        if (val !== null) payload[key] = val;
+      }
+    }
+    return payload;
+  };
+
+  const applyPreferencesRecord = (prefs: Record<string, unknown>): number => {
+    let count = 0;
+    for (const [k, v] of Object.entries(prefs)) {
+      if (
+        k.startsWith('pms_') &&
+        k !== 'pms_token' &&
+        k !== 'pms_prefs_last_synced' &&
+        (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')
+      ) {
+        localStorage.setItem(k, String(v));
+        count++;
+      }
+    }
+    applyAllPreferences();
+    window.dispatchEvent(new Event('pms_style_change'));
+    syncAllPrefsFromStorage();
+    return count;
+  };
+
+  const scheduleAutoSync = () => {
+    if (!user) return;
+    if (autoSyncTimerRef.current) {
+      window.clearTimeout(autoSyncTimerRef.current);
+    }
+    setCloudSyncStatus('syncing');
+    autoSyncTimerRef.current = window.setTimeout(async () => {
+      try {
+        await api.auth.updatePreferences(collectLocalPreferences());
+        const stamp = new Date().toISOString();
+        localStorage.setItem('pms_prefs_last_synced', stamp);
+        setLastSyncedAt(stamp);
+        setCloudSyncStatus('synced');
+      } catch {
+        setCloudSyncStatus('error');
+      }
+    }, 650);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (autoSyncTimerRef.current) {
+        window.clearTimeout(autoSyncTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleSaveToCloud = async () => {
+    setIsSavingCloud(true);
+    setCloudSyncStatus('syncing');
+    try {
+      await api.auth.updatePreferences(collectLocalPreferences());
+      const stamp = new Date().toISOString();
+      localStorage.setItem('pms_prefs_last_synced', stamp);
+      setLastSyncedAt(stamp);
+      setCloudSyncStatus('synced');
+      toast.success('Preferences saved to cloud');
+    } catch (err: any) {
+      setCloudSyncStatus('error');
+      toast.error(err?.response?.data?.detail || 'Failed to save preferences to cloud');
+    } finally {
+      setIsSavingCloud(false);
+    }
+  };
+
+  const handleLoadFromCloud = async () => {
+    setIsLoadingCloud(true);
+    setCloudSyncStatus('syncing');
+    try {
+      const res = await api.auth.getPreferences();
+      const prefs = res?.preferences;
+      if (!prefs || typeof prefs !== 'object' || Object.keys(prefs).length === 0) {
+        setCloudSyncStatus('idle');
+        toast.success('No saved cloud preferences found yet');
+        return;
+      }
+      const count = applyPreferencesRecord(prefs);
+      const stamp = new Date().toISOString();
+      localStorage.setItem('pms_prefs_last_synced', stamp);
+      setLastSyncedAt(stamp);
+      setCloudSyncStatus('synced');
+      toast.success(`Loaded ${count} preference setting(s) from cloud`);
+    } catch (err: any) {
+      setCloudSyncStatus('error');
+      toast.error(err?.response?.data?.detail || 'Failed to load preferences from cloud');
+    } finally {
+      setIsLoadingCloud(false);
+    }
+  };
+
   const handleApplyTheme = (mode: ThemeMode) => {
     setThemeMode(mode);
     localStorage.setItem('pms_theme_mode', mode);
     applyThemeConfig(mode === 'system' ? undefined : mode, accentColor);
     applyAllPreferences();
+    scheduleAutoSync();
     toast.success(
       mode === 'system'
         ? 'Theme synced to System preference'
@@ -786,6 +906,7 @@ export const SettingsPage: React.FC = () => {
     setAccentColor(id);
     localStorage.setItem('pms_accent_color', id);
     applyAllPreferences();
+    scheduleAutoSync();
     const label = ACCENT_COLORS.find((c) => c.id === id)?.name || id;
     toast.success(`Accent color set to ${label}`);
   };
@@ -795,6 +916,7 @@ export const SettingsPage: React.FC = () => {
     localStorage.setItem('pms_card_style', style);
     applyAllPreferences();
     window.dispatchEvent(new Event('pms_style_change'));
+    scheduleAutoSync();
     const labels: Record<CardStyle, string> = {
       '3d': 'Elevated',
       flat: 'Minimal Flat',
@@ -807,6 +929,7 @@ export const SettingsPage: React.FC = () => {
     setDensity(next);
     localStorage.setItem('pms_density', next);
     applyAllPreferences();
+    scheduleAutoSync();
     toast.success(`UI density set to ${next}`);
   };
 
@@ -814,6 +937,7 @@ export const SettingsPage: React.FC = () => {
     setFontScale(next);
     localStorage.setItem('pms_font_scale', next);
     applyAllPreferences();
+    scheduleAutoSync();
     const labels: Record<FontScale, string> = { sm: 'Compact', md: 'Default', lg: 'Large' };
     toast.success(`Font scale set to ${labels[next]}`);
   };
@@ -822,6 +946,7 @@ export const SettingsPage: React.FC = () => {
     setRadiusStyle(next);
     localStorage.setItem('pms_radius', next);
     applyAllPreferences();
+    scheduleAutoSync();
     toast.success(`Corner style set to ${next}`);
   };
 
@@ -829,6 +954,7 @@ export const SettingsPage: React.FC = () => {
     setReducedMotion(checked);
     localStorage.setItem('pms_reduced_motion', String(checked));
     applyAllPreferences();
+    scheduleAutoSync();
     toast.success(checked ? 'Reduced motion enabled' : 'Standard animations restored');
   };
 
@@ -849,6 +975,7 @@ export const SettingsPage: React.FC = () => {
     setReducedMotion(false);
     applyAllPreferences();
     window.dispatchEvent(new Event('pms_style_change'));
+    scheduleAutoSync();
     toast.success('Appearance reset to defaults');
   };
 
@@ -861,6 +988,7 @@ export const SettingsPage: React.FC = () => {
       localStorage.setItem('pms_notif_prefs', JSON.stringify(next));
       return next;
     });
+    scheduleAutoSync();
   };
 
   const updateWorkflowPref = <K extends keyof WorkflowPrefs>(
@@ -872,16 +1000,19 @@ export const SettingsPage: React.FC = () => {
       localStorage.setItem('pms_workflow_prefs', JSON.stringify(next));
       return next;
     });
+    scheduleAutoSync();
   };
 
   const handleSaveExtendedProfile = () => {
     localStorage.setItem(extProfileKey, JSON.stringify(extProfile));
+    scheduleAutoSync();
     toast.success('Extended profile details saved locally');
   };
 
   const handleSessionTimeoutChange = (val: string) => {
     setSessionTimeout(val);
     localStorage.setItem('pms_session_timeout', val);
+    scheduleAutoSync();
     toast.success(`Session timeout preference set to ${val}`);
   };
 
@@ -1176,6 +1307,81 @@ export const SettingsPage: React.FC = () => {
               <X className="w-3.5 h-3.5" />
             </button>
           )}
+        </div>
+      </div>
+
+      {/* Cloud Preferences Sync Bar */}
+      <div className="bg-surface rounded-2xl border border-border shadow-card px-4 py-3 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+              cloudSyncStatus === 'error'
+                ? 'bg-rose-500/10 border-rose-500/25 text-rose-600 dark:text-rose-400'
+                : cloudSyncStatus === 'synced'
+                  ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-600 dark:text-emerald-400'
+                  : 'bg-copper-50 border-copper-200/70 dark:border-copper-500/30 text-copper-700'
+            }`}
+          >
+            {cloudSyncStatus === 'syncing' ? (
+              <RefreshCw className="w-4 h-4 animate-spin" />
+            ) : cloudSyncStatus === 'error' ? (
+              <CloudOff className="w-4 h-4" />
+            ) : (
+              <Cloud className="w-4 h-4" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-text-primary">
+                Cloud Preferences Sync
+              </span>
+              <span
+                className={`text-[10px] font-mono uppercase font-semibold px-2 py-0.5 rounded-full border ${
+                  cloudSyncStatus === 'syncing'
+                    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20'
+                    : cloudSyncStatus === 'synced'
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
+                      : cloudSyncStatus === 'error'
+                        ? 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20'
+                        : 'bg-surface-subtle text-text-muted border-border'
+                }`}
+              >
+                {cloudSyncStatus === 'syncing'
+                  ? 'Syncing'
+                  : cloudSyncStatus === 'synced'
+                    ? 'Synced'
+                    : cloudSyncStatus === 'error'
+                      ? 'Offline'
+                      : 'Ready'}
+              </span>
+            </div>
+            <p className="text-[11px] text-text-muted mt-0.5 truncate tabular-nums">
+              {lastSyncedAt
+                ? `Last synced ${new Date(lastSyncedAt).toLocaleString()} · Changes auto-sync in background`
+                : 'Sync your theme, density, notifications, and workflow defaults across devices.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <Button
+            variant="secondary"
+            size="sm"
+            leftIcon={<CloudDownload className="w-3.5 h-3.5" />}
+            isLoading={isLoadingCloud}
+            onClick={handleLoadFromCloud}
+          >
+            Load from Cloud
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            leftIcon={<CloudUpload className="w-3.5 h-3.5" />}
+            isLoading={isSavingCloud}
+            onClick={handleSaveToCloud}
+          >
+            Save to Cloud
+          </Button>
         </div>
       </div>
 

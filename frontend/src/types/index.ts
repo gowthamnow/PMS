@@ -24,8 +24,22 @@ export interface User {
   avatar_url?: string;
   workspace_id?: string;
   workspace_name?: string;
+  preferences?: Record<string, any>;
   created_at: string;
   last_login?: string;
+}
+
+export type MilestoneStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'MISSED';
+
+export interface Milestone {
+  id: string;
+  project_id: string;
+  title: string;
+  description?: string;
+  due_date?: string;
+  status: MilestoneStatus;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Project {
