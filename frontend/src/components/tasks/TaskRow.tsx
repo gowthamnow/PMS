@@ -33,12 +33,18 @@ export const TaskRow: React.FC<TaskRowProps> = ({
     }
   };
 
+  const taskCode = task.task_number
+    ? task.task_number.toString().padStart(3, '0')
+    : task.id
+    ? task.id.slice(0, 6)
+    : '000';
+
   return (
     <tr
       onClick={handleClick}
       className={cn(
-        'border-b border-border hover:bg-slate-50/70 transition-colors cursor-pointer group text-xs',
-        isSelected && 'bg-copper-50/30'
+        'border-b border-border last:border-b-0 hover:bg-surface-hover transition-colors cursor-pointer group text-xs',
+        isSelected && 'bg-copper-50/60'
       )}
     >
       {/* Checkbox column */}
@@ -50,17 +56,18 @@ export const TaskRow: React.FC<TaskRowProps> = ({
           type="checkbox"
           checked={isSelected}
           onChange={(e) => onSelectChange?.(e.target.checked)}
-          className="rounded border-border text-copper-600 focus:ring-copper-500 cursor-pointer"
+          aria-label={`Select task ENG-${taskCode}`}
+          className="rounded border-border-strong bg-surface text-copper-600 focus:ring-copper-500 cursor-pointer"
         />
       </td>
 
       {/* Task Number */}
-      <td className="w-24 px-4 py-3 font-mono font-semibold text-text-muted group-hover:text-copper-700 whitespace-nowrap">
-        #ENG-{task.task_number ? task.task_number.toString().padStart(3, '0') : (task.id ? task.id.slice(0, 6) : '000')}
+      <td className="w-24 px-4 py-3 font-mono tabular-nums font-medium text-text-muted group-hover:text-copper-700 whitespace-nowrap transition-colors">
+        ENG-{taskCode}
       </td>
 
       {/* Title */}
-      <td className="px-4 py-3 font-medium text-text-primary min-w-[200px]">
+      <td className="px-4 py-3 font-medium text-text-primary min-w-[220px]">
         <span className="line-clamp-1">{task.title}</span>
       </td>
 
@@ -75,37 +82,38 @@ export const TaskRow: React.FC<TaskRowProps> = ({
       </td>
 
       {/* Assignee */}
-      <td className="w-36 px-4 py-3 whitespace-nowrap">
+      <td className="w-40 px-4 py-3 whitespace-nowrap">
         {task.assignee ? (
           <div className="flex items-center gap-2">
             <Avatar name={task.assignee.full_name} size="xs" />
-            <span className="truncate max-w-[100px] text-text-secondary">
+            <span className="truncate max-w-[116px] text-text-secondary">
               {task.assignee.full_name}
             </span>
           </div>
         ) : (
-          <span className="text-text-muted italic">Unassigned</span>
+          <span className="text-text-muted">Unassigned</span>
         )}
       </td>
 
       {/* Due Date */}
       <td
         className={cn(
-          'w-28 px-4 py-3 whitespace-nowrap',
-          overdue ? 'text-red-600 font-semibold' : 'text-text-secondary'
+          'w-28 px-4 py-3 whitespace-nowrap tabular-nums',
+          overdue ? 'text-red-600 dark:text-red-400 font-medium' : 'text-text-secondary'
         )}
       >
         {task.due_date ? formatDate(task.due_date, 'MMM d, yyyy') : '—'}
       </td>
 
       {/* Hours Logged / Estimated */}
-      <td className="w-28 px-4 py-3 font-mono text-right whitespace-nowrap text-text-secondary">
+      <td className="w-28 px-4 py-3 font-mono tabular-nums text-right whitespace-nowrap text-text-secondary">
         <span>{formatDuration(task.logged_hours || 0)}</span>
         <span className="text-text-muted mx-1">/</span>
         <span className="text-text-muted">
           {task.estimated_hours ? formatDuration(task.estimated_hours) : '—'}
         </span>
       </td>
+
       {onDelete && (
         <td
           className="w-12 px-3 py-3 text-center whitespace-nowrap"
@@ -116,8 +124,9 @@ export const TaskRow: React.FC<TaskRowProps> = ({
         >
           <button
             type="button"
-            className="p-1 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
-            title="Delete Task (Admin)"
+            className="p-1.5 text-text-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 rounded-md transition-colors"
+            title="Delete task"
+            aria-label={`Delete task ENG-${taskCode}`}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>

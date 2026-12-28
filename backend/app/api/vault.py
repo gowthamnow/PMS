@@ -369,14 +369,18 @@ async def download_vault_file(
 
     await get_project_member(project_id=vault_file.project_id, current_user=current_user, db=db)
 
-    full_path = os.path.join(settings.ATTACHMENT_STORAGE_PATH, vault_file.stored_filename)
+    base_dir = os.path.realpath(settings.ATTACHMENT_STORAGE_PATH)
+    full_path = os.path.realpath(os.path.join(base_dir, vault_file.stored_filename))
+    if not full_path.startswith(base_dir + os.sep):
+        raise ForbiddenError("Invalid file path")
     if not os.path.exists(full_path):
         raise NotFoundError("Physical file asset is missing on server storage")
 
     return FileResponse(
         path=full_path,
         filename=vault_file.filename,
-        media_type=vault_file.content_type,
+        media_type=vault_file.content_type or "application/octet-stream",
+        headers={"X-Content-Type-Options": "nosniff"},
     )
 
 
@@ -405,8 +409,7 @@ async def delete_vault_file(
     if not is_uploader and not is_admin and not is_pm:
         raise ForbiddenError("Only the uploader, project manager, or admin can delete this file")
 
-    full_path = os.path.join(settings.ATTACHMENT_STORAGE_PATH, vault_file.stored_filename)
-    delete_file(full_path)
+    await delete_file(vault_file.stored_filename)
 
     await db.delete(vault_file)
     await db.commit()

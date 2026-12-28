@@ -5,6 +5,7 @@ import base64
 import html
 import json
 import logging
+import os
 import httpx
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse
@@ -14,7 +15,7 @@ from sqlalchemy.orm import selectinload
 
 from app.config import settings
 from app.api.deps import get_current_active_user, get_db
-from app.core.exceptions import UnauthorizedError, ValidationError
+from app.core.exceptions import ForbiddenError, UnauthorizedError, ValidationError
 from app.core.security import (
     create_access_token,
     get_password_hash,
@@ -197,7 +198,7 @@ async def update_google_config(
     current_user: User = Depends(get_current_active_user),
 ):
     if current_user.role != UserRole.ADMIN:
-        raise UnauthorizedError("Only Administrator can update Google OAuth config")
+        raise ForbiddenError("Only Administrator can update Google OAuth config")
     settings.GOOGLE_CLIENT_ID = data.client_id.strip()
     return {
         "message": "Google Client ID updated successfully",
@@ -213,8 +214,10 @@ async def verify_google_id_token(credential: str) -> dict:
     if not credential:
         raise ValidationError("Google credential is required")
 
-    # Offline/test bypass token
+    # Offline/test bypass token (strictly disabled unless explicitly enabled via env)
     if credential.startswith("mock_google_token_"):
+        if os.getenv("ALLOW_MOCK_GOOGLE_AUTH", "").lower() != "true":
+            raise UnauthorizedError("Invalid Google credential")
         mock_email = credential.replace("mock_google_token_", "")
         return {
             "email": mock_email,

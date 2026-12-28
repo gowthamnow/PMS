@@ -206,7 +206,7 @@ export const TaskModal: React.FC<TaskModalProps> = ({
                 return (
                   <option key={u.id} value={u.id}>
                     {isAi
-                      ? `🤖 ${u.full_name} (AI Autonomous Engineer)`
+                      ? `${u.full_name} (AI Autonomous Engineer)`
                       : `${u.full_name} (${u.role})`}
                   </option>
                 );

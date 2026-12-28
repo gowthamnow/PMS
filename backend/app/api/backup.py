@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_admin
 from app.config import settings
+from app.core.exceptions import NotFoundError
 from app.models.user import User
 from app.services.audit_service import log_audit
 
@@ -162,7 +163,7 @@ async def download_latest_snapshot(
         # Check any snapshot
         snapshots = [f for f in os.listdir(BACKUP_DIR) if f.endswith(".sql.gz") or f.endswith(".sql")]
         if not snapshots:
-            return {"error": "No database snapshot found yet. Trigger an instant backup first."}
+            raise NotFoundError("No database snapshot found yet. Trigger an instant backup first.")
         snapshots.sort(key=lambda x: os.path.getmtime(os.path.join(BACKUP_DIR, x)), reverse=True)
         latest_file = os.path.join(BACKUP_DIR, snapshots[0])
 

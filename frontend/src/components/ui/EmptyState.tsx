@@ -26,12 +26,12 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   return (
     <div
       className={cn(
-        'w-full py-12 px-6 flex flex-col items-center justify-center text-center border border-dashed border-border rounded-lg bg-white/60',
+        'w-full py-12 px-6 flex flex-col items-center justify-center text-center border border-dashed border-border-strong rounded-xl bg-surface-subtle/40',
         className
       )}
     >
-      <div className="w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-text-muted mb-3">
-        {icon || <Inbox className="w-6 h-6 text-slate-400" />}
+      <div className="w-11 h-11 rounded-lg bg-surface border border-border shadow-subtle flex items-center justify-center text-text-muted mb-3">
+        {icon || <Inbox className="w-5 h-5 text-text-muted" />}
       </div>
       <h4 className="text-sm font-semibold text-text-primary tracking-tight">{heading}</h4>
       {description && (

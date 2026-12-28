@@ -49,14 +49,16 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     >
       <div className="flex items-start gap-3 py-1">
         <div
-          className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
-            variant === 'danger' ? 'bg-red-100 text-red-600' : 'bg-copper-100 text-copper-700'
+          className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border ${
+            variant === 'danger'
+              ? 'bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border-red-200 dark:border-red-900/60'
+              : 'bg-copper-50 text-copper-700 border-copper-200/50 dark:border-copper-500/30'
           }`}
         >
           <AlertTriangle className="w-5 h-5" />
         </div>
-        <div>
-          <h4 className="text-sm font-semibold text-text-primary">{title}</h4>
+        <div className="min-w-0">
+          <h4 className="text-sm font-semibold text-text-primary tracking-tight">{title}</h4>
           <p className="text-xs text-text-secondary mt-1 leading-relaxed">{message}</p>
         </div>
       </div>

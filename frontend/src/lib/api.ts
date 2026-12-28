@@ -324,7 +324,7 @@ export const api = {
       pageSize: number = 20
     ): Promise<PaginatedResponse<Notification>> =>
       apiClient.get('/notifications', { params: { page, page_size: pageSize } }),
-    getUnreadCount: (): Promise<{ count: number }> =>
+    getUnreadCount: (): Promise<{ unread_count?: number; count?: number }> =>
       apiClient.get('/notifications/unread-count'),
     markAsRead: (id: string): Promise<Notification> =>
       apiClient.patch(`/notifications/${id}/read`),
@@ -396,8 +396,9 @@ export const api = {
       return apiClient.post(`/projects/${projectId}/vault-files`, formData);
     },
     downloadFile: async (fileId: string, filename: string): Promise<void> => {
-      const res = await apiClient.get(`/vault/files/${fileId}/download`, { responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const res: any = await apiClient.get(`/vault/files/${fileId}/download`, { responseType: 'blob' });
+      const blob = res instanceof Blob ? res : new Blob([res]);
+      const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
       link.setAttribute('download', filename);
@@ -417,8 +418,9 @@ export const api = {
     createBackup: (): Promise<{ message: string; snapshot_filename: string; details: string; restore_command: string }> =>
       apiClient.post('/backup/create'),
     downloadSnapshot: async (): Promise<void> => {
-      const res = await apiClient.get('/backup/download-snapshot', { responseType: 'blob' });
-      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const res: any = await apiClient.get('/backup/download-snapshot', { responseType: 'blob' });
+      const blob = res instanceof Blob ? res : new Blob([res]);
+      const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
       link.setAttribute('download', `db_snapshot_latest_${new Date().toISOString().slice(0, 10)}.sql.gz`);

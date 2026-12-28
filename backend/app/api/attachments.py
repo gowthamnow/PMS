@@ -20,7 +20,7 @@ from app.core.exceptions import (
     StorageQuotaError,
     ValidationError,
 )
-from app.models.project import ProjectRole
+from app.models.project import ProjectMember, ProjectRole
 from app.models.task import Task, TaskAttachment
 from app.models.user import User, UserRole
 from app.schemas.attachment import (
@@ -59,6 +59,11 @@ async def list_attachments(
         query = query.where(TaskAttachment.project_id == project_id)
 
     if task_id:
+        task_res = await db.execute(select(Task).where(Task.id == task_id))
+        task = task_res.scalar_one_or_none()
+        if not task:
+            raise NotFoundError("Task not found")
+        await get_project_member(project_id=task.project_id, current_user=current_user, db=db)
         query = query.where(TaskAttachment.task_id == task_id)
 
     if not project_id and not task_id:

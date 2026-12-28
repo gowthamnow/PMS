@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../lib/auth';
 import { api } from '../../lib/api';
-import { User, UserRole, Workspace } from '../../types';
+import { User, Workspace } from '../../types';
 import { Table, Column } from '../../components/ui/Table';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
@@ -25,7 +25,7 @@ import {
   CheckCircle2,
   Clock,
   ShieldCheck,
-  Building,
+  Building2,
   Users,
   FolderOpen,
   Plus,
@@ -195,10 +195,7 @@ export const UsersPage: React.FC = () => {
 
   const openCreateWorkspaceModal = () => {
     setEditingWorkspace(null);
-    resetWorkspace({
-      name: '',
-      description: '',
-    });
+    resetWorkspace({ name: '', description: '' });
     setIsWorkspaceModalOpen(true);
   };
 
@@ -253,7 +250,7 @@ export const UsersPage: React.FC = () => {
     mutationFn: (userId: string) => api.users.approveUser(userId),
     onSuccess: (res: any) => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
-      toast.success(res.message || 'User approved and activated successfully!');
+      toast.success(res.message || 'User approved and activated');
     },
     onError: () => toast.error('Failed to approve user'),
   });
@@ -409,9 +406,9 @@ export const UsersPage: React.FC = () => {
       render: (u) => (
         <div className="flex items-center gap-2.5">
           <Avatar name={u.full_name} src={u.avatar_url} size="sm" />
-          <div className="flex flex-col">
-            <span className="font-semibold text-text-primary text-xs">{u.full_name}</span>
-            <span className="font-mono text-[10px] text-text-muted">@{u.username}</span>
+          <div className="flex flex-col min-w-0">
+            <span className="font-medium text-text-primary text-xs truncate">{u.full_name}</span>
+            <span className="font-mono text-[10px] text-text-muted truncate">@{u.username}</span>
           </div>
         </div>
       ),
@@ -430,13 +427,14 @@ export const UsersPage: React.FC = () => {
       key: 'workspace',
       header: 'Assigned Workspace',
       render: (u) => (
-        <span className="text-xs text-text-secondary inline-flex items-center gap-1 font-medium">
+        <span className="text-xs text-text-secondary inline-flex items-center">
           {u.workspace_name ? (
-            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200">
-              🏢 {u.workspace_name}
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-surface-subtle text-text-primary border border-border font-medium">
+              <Building2 className="w-3 h-3 text-copper-600 shrink-0" />
+              {u.workspace_name}
             </span>
           ) : (
-            <span className="text-slate-400 italic">Unassigned</span>
+            <span className="text-text-muted">Unassigned</span>
           )}
         </span>
       ),
@@ -446,14 +444,14 @@ export const UsersPage: React.FC = () => {
       header: 'Status',
       render: (u) => (
         <span
-          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold border ${
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium border ${
             u.is_active
-              ? 'bg-green-50 text-green-700 border-green-200'
-              : 'bg-amber-50 text-amber-800 border-amber-300'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50'
+              : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/50'
           }`}
         >
           <span
-            className={`w-1.5 h-1.5 rounded-full ${u.is_active ? 'bg-green-600' : 'bg-amber-500'}`}
+            className={`w-1.5 h-1.5 rounded-full ${u.is_active ? 'bg-emerald-500' : 'bg-amber-500'}`}
           />
           {u.is_active ? 'Active' : 'Pending Approval'}
         </span>
@@ -463,7 +461,7 @@ export const UsersPage: React.FC = () => {
       key: 'last_login',
       header: 'Last Login',
       render: (u) => (
-        <span className="text-text-muted text-xs">
+        <span className="text-text-muted text-xs font-mono tabular-nums">
           {u.last_login ? formatDate(u.last_login, 'MMM d, yyyy HH:mm') : 'Never'}
         </span>
       ),
@@ -473,49 +471,54 @@ export const UsersPage: React.FC = () => {
       header: 'Actions',
       className: 'text-right',
       render: (u) => (
-        <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
           {!u.is_active && (
             <button
+              type="button"
               onClick={() => approveMutation.mutate(u.id)}
               disabled={approveMutation.isPending}
-              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-[11px] font-semibold inline-flex items-center gap-1 shadow-xs transition-colors"
+              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-[11px] font-medium inline-flex items-center gap-1 shadow-subtle transition-colors mr-1"
               title="Approve and activate this user"
             >
               <CheckCircle2 className="w-3 h-3" />
-              <span>Approve Access</span>
+              <span>Approve</span>
             </button>
           )}
 
           <button
+            type="button"
             onClick={() => openEditModal(u)}
-            className="p-1 text-text-muted hover:text-copper-700 hover:bg-slate-100 rounded"
+            className="p-1.5 text-text-muted hover:text-copper-700 hover:bg-surface-hover rounded-md transition-colors"
             title="Edit details"
           >
             <Edit2 className="w-3.5 h-3.5" />
           </button>
           <button
+            type="button"
             onClick={() => setResetConfirmUser(u)}
-            className="p-1 text-text-muted hover:text-amber-700 hover:bg-slate-100 rounded"
-            title="Reset Password"
+            className="p-1.5 text-text-muted hover:text-amber-600 dark:hover:text-amber-400 hover:bg-surface-hover rounded-md transition-colors"
+            title="Reset password"
           >
             <KeyRound className="w-3.5 h-3.5" />
           </button>
           <button
+            type="button"
             onClick={() => setToggleConfirmUser(u)}
-            className={`p-1 rounded ${
+            className={`p-1.5 rounded-md transition-colors ${
               u.is_active
-                ? 'text-text-muted hover:text-red-700 hover:bg-red-50'
-                : 'text-text-muted hover:text-green-700 hover:bg-green-50'
+                ? 'text-text-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30'
+                : 'text-text-muted hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30'
             }`}
-            title={u.is_active ? 'Deactivate Account' : 'Activate Account'}
+            title={u.is_active ? 'Deactivate account' : 'Activate account'}
           >
             {u.is_active ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}
           </button>
-          {u.id !== currentUser?.id && u.email !== 'gowthamthangaraj18@gmail.com' && (
+          {u.id !== currentUser?.id && (
             <button
+              type="button"
               onClick={() => setUserToDelete(u)}
-              className="p-1 text-text-muted hover:text-red-700 hover:bg-red-50 rounded transition-colors"
-              title="Permanently Delete User"
+              className="p-1.5 text-text-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md transition-colors"
+              title="Permanently delete user"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -530,9 +533,11 @@ export const UsersPage: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-border">
         <div>
-          <h1 className="text-xl font-bold text-text-primary tracking-tight">Organization Administration</h1>
+          <h1 className="text-xl font-semibold text-text-primary tracking-tight">
+            Organization Administration
+          </h1>
           <p className="text-xs text-text-secondary mt-0.5">
-            Manage multi-workspace isolation, engineer permissions, and organization security credentials.
+            Manage multi-workspace isolation, engineer permissions, and account credentials.
           </p>
         </div>
 
@@ -559,15 +564,15 @@ export const UsersPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Tabs Switcher: Users vs Workspaces */}
-      <div className="flex items-center gap-2 border-b border-slate-200">
+      {/* Tabs Switcher */}
+      <div className="flex items-center gap-1 border-b border-border">
         <button
           type="button"
           onClick={() => setActiveTab('users')}
-          className={`px-4 py-2.5 text-xs font-semibold rounded-t-lg transition-colors flex items-center gap-2 border-b-2 -mb-[1px] ${
+          className={`px-4 py-2.5 text-xs font-medium rounded-t-lg transition-colors flex items-center gap-2 border-b-2 -mb-[1px] tabular-nums ${
             activeTab === 'users'
-              ? 'border-copper-600 text-copper-700 bg-white shadow-2xs'
-              : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+              ? 'border-copper-600 text-copper-700 bg-surface'
+              : 'border-transparent text-text-secondary hover:text-text-primary hover:bg-surface-hover/50'
           }`}
         >
           <Users className="w-4 h-4" />
@@ -577,37 +582,37 @@ export const UsersPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('workspaces')}
-          className={`px-4 py-2.5 text-xs font-semibold rounded-t-lg transition-colors flex items-center gap-2 border-b-2 -mb-[1px] ${
+          className={`px-4 py-2.5 text-xs font-medium rounded-t-lg transition-colors flex items-center gap-2 border-b-2 -mb-[1px] tabular-nums ${
             activeTab === 'workspaces'
-              ? 'border-copper-600 text-copper-700 bg-white shadow-2xs'
-              : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+              ? 'border-copper-600 text-copper-700 bg-surface'
+              : 'border-transparent text-text-secondary hover:text-text-primary hover:bg-surface-hover/50'
           }`}
         >
-          <Building className="w-4 h-4" />
-          <span>Workspaces & Access Isolation ({workspaces.length})</span>
+          <Building2 className="w-4 h-4" />
+          <span>Workspaces &amp; Isolation ({workspaces.length})</span>
         </button>
       </div>
 
       {/* TAB 1: USERS MANAGEMENT */}
       {activeTab === 'users' && (
         <div className="flex flex-col gap-5">
-          {/* Pending Approval Alert Banner */}
           {pendingUsers.length > 0 && (
-            <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-between gap-3 shadow-subtle">
+            <div className="p-3.5 bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/50 rounded-xl flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <Clock className="w-4 h-4 text-amber-600 shrink-0" />
-                <span className="text-xs font-medium text-amber-900">
-                  <strong>{pendingUsers.length}</strong> new user accounts are awaiting administrator approval to access engineering workspaces.
+                <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span className="text-xs font-medium text-text-primary">
+                  <strong className="tabular-nums">{pendingUsers.length}</strong>{' '}
+                  {pendingUsers.length === 1 ? 'account is' : 'accounts are'} awaiting administrator approval.
                 </span>
               </div>
-              <span className="text-[11px] font-mono text-amber-800 bg-amber-100/70 px-2 py-0.5 rounded">
-                Click &quot;Approve Access&quot; below
+              <span className="text-[11px] font-mono text-amber-800 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-200/70 dark:border-amber-800/50">
+                Use Approve action below
               </span>
             </div>
           )}
 
           {/* Search Filter */}
-          <div className="flex items-center justify-between gap-4 bg-white p-3 border border-border rounded-lg shadow-subtle">
+          <div className="flex items-center justify-between gap-4 bg-surface p-3 border border-border rounded-xl shadow-subtle">
             <div className="relative w-full max-w-sm">
               <Search className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -618,12 +623,11 @@ export const UsersPage: React.FC = () => {
                   setSearch(e.target.value);
                   setPage(1);
                 }}
-                className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-border rounded-md text-text-primary focus:outline-none focus:ring-1 focus:ring-copper-500 focus:bg-white"
+                className="w-full h-8 pl-9 pr-3 text-xs bg-surface-subtle border border-border rounded-md text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-copper-500/20 focus:border-copper-600 focus:bg-surface transition-colors"
               />
             </div>
           </div>
 
-          {/* Users Table */}
           <Table
             columns={columns}
             data={data?.items || []}
@@ -641,22 +645,24 @@ export const UsersPage: React.FC = () => {
       {activeTab === 'workspaces' && (
         <div className="flex flex-col gap-5">
           {/* Active Workspace Banner */}
-          <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-copper-50 border border-copper-100 flex items-center justify-center text-lg shrink-0">
-                🏢
+          <div className="bg-surface border border-border rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-subtle">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-lg bg-copper-50 border border-copper-200/60 dark:border-copper-500/30 flex items-center justify-center text-copper-700 shrink-0">
+                <Building2 className="w-5 h-5" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-900">Current Active Workspace:</span>
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-copper-100 text-copper-800 border border-copper-200">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-text-primary">
+                    Current Active Workspace:
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-copper-50 text-copper-800 border border-copper-200/60 dark:border-copper-500/30">
                     {currentUser?.workspace_name || 'All Workspaces (Admin Overview)'}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">
+                <p className="text-[11px] text-text-secondary mt-0.5">
                   {currentUser?.workspace_id
-                    ? 'Currently scoped to this workspace. Dashboard metrics, project lists, and task views reflect this active workspace.'
-                    : 'Viewing consolidated company-wide engineering data across all workspaces.'}
+                    ? 'Dashboard metrics, project lists, and task views are scoped to this active workspace.'
+                    : 'Viewing consolidated engineering data across all workspaces.'}
                 </p>
               </div>
             </div>
@@ -665,82 +671,84 @@ export const UsersPage: React.FC = () => {
               <Button
                 variant="secondary"
                 size="sm"
+                leftIcon={<Layers className="w-3.5 h-3.5" />}
                 onClick={() => handleSwitchWorkspace(null, 'All Workspaces (Global)')}
                 disabled={isSwitchingWorkspace}
-                className="text-xs h-8 shrink-0 hover:bg-slate-100"
+                className="shrink-0"
               >
-                <Layers className="w-3.5 h-3.5 mr-1.5" />
                 Switch to All Workspaces
               </Button>
             )}
           </div>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 text-xs text-slate-600 flex flex-col gap-1">
-            <span className="font-semibold text-slate-900 flex items-center gap-1.5">
+          <div className="bg-surface-subtle/60 border border-border rounded-xl p-4 text-xs text-text-secondary flex flex-col gap-1">
+            <span className="font-semibold text-text-primary flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-copper-600" />
               Workspace Access Control Policy
             </span>
             <p className="leading-relaxed">
-              Administrators can seamlessly switch between workspaces or view company-wide data. Regular engineers and project managers are strictly confined to their single assigned workspace and projects.
+              Administrators can switch between workspaces or inspect company-wide data. Engineers and project managers are strictly scoped to their assigned workspace and projects.
             </p>
           </div>
 
           {isLoadingWorkspaces ? (
             <div className="py-12 flex justify-center items-center">
-              <Building className="w-8 h-8 text-copper-500 animate-pulse" />
+              <Building2 className="w-8 h-8 text-copper-600 animate-pulse" />
             </div>
           ) : workspaces.length === 0 ? (
             <EmptyState
               heading="No workspaces configured"
-              description="Create a workspace to begin organizing engineering initiatives and assigning team members."
-              icon={<Building className="w-10 h-10 text-slate-300" />}
+              description="Create a workspace to organize engineering initiatives and assign team members."
+              icon={<Building2 className="w-5 h-5 text-text-muted" />}
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {workspaces.map((ws) => {
                 const isActiveWorkspace = currentUser?.workspace_id === ws.id;
                 return (
                   <div
                     key={ws.id}
-                    className={`bg-white border rounded-xl p-5 shadow-xs flex flex-col justify-between gap-4 transition-all ${
+                    className={`bg-surface border rounded-xl p-5 shadow-subtle flex flex-col justify-between gap-4 transition-all ${
                       isActiveWorkspace
-                        ? 'border-copper-500 ring-2 ring-copper-500/20 shadow-sm'
-                        : 'border-slate-200 hover:border-slate-300'
+                        ? 'border-copper-600 ring-2 ring-copper-500/20'
+                        : 'border-border hover:border-border-strong'
                     }`}
                   >
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                          <span className={`p-2 rounded-lg font-bold text-sm border ${
-                            isActiveWorkspace
-                              ? 'bg-copper-600 text-white border-copper-700'
-                              : 'bg-copper-50 text-copper-700 border-copper-100'
-                          }`}>
-                            🏢
-                          </span>
-                          <div>
+                    <div className="flex flex-col gap-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div
+                            className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border ${
+                              isActiveWorkspace
+                                ? 'bg-copper-600 text-white border-copper-700'
+                                : 'bg-copper-50 text-copper-700 border-copper-200/60 dark:border-copper-500/30'
+                            }`}
+                          >
+                            <Building2 className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <h3 className="text-sm font-bold text-slate-900 leading-tight">
+                              <h3 className="text-sm font-semibold text-text-primary leading-tight truncate">
                                 {ws.name}
                               </h3>
                               {isActiveWorkspace && (
-                                <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold inline-flex items-center gap-1">
-                                  <Check className="w-3 h-3 text-emerald-600" /> Active
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50 text-[10px] font-semibold inline-flex items-center gap-0.5 shrink-0">
+                                  <Check className="w-2.5 h-2.5" /> Active
                                 </span>
                               )}
                             </div>
-                            <span className="text-[10px] text-slate-400 font-mono">
+                            <span className="text-[10px] text-text-muted font-mono tabular-nums">
                               Created {formatDate(ws.created_at, 'MMM d, yyyy')}
                             </span>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-0.5 shrink-0">
                           <button
                             type="button"
                             onClick={() => openEditWorkspaceModal(ws)}
-                            className="p-1 rounded text-slate-400 hover:text-copper-700 hover:bg-slate-100"
-                            title="Edit Workspace"
+                            className="p-1.5 rounded-md text-text-muted hover:text-copper-700 hover:bg-surface-hover transition-colors"
+                            title="Edit workspace"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
@@ -748,58 +756,57 @@ export const UsersPage: React.FC = () => {
                             type="button"
                             onClick={() => setWorkspaceToDelete(ws)}
                             disabled={workspaces.length <= 1}
-                            className={`p-1 rounded ${
+                            className={`p-1.5 rounded-md transition-colors ${
                               workspaces.length <= 1
-                                ? 'text-slate-200 cursor-not-allowed'
-                                : 'text-slate-400 hover:text-red-600 hover:bg-red-50'
+                                ? 'text-text-muted/30 cursor-not-allowed'
+                                : 'text-text-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30'
                             }`}
-                            title={workspaces.length <= 1 ? 'Cannot delete the only workspace' : 'Delete Workspace'}
+                            title={
+                              workspaces.length <= 1
+                                ? 'Cannot delete the only workspace'
+                                : 'Delete workspace'
+                            }
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </div>
 
-                      <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed min-h-[32px]">
+                      <p className="text-xs text-text-secondary line-clamp-2 leading-relaxed min-h-[32px]">
                         {ws.description || 'No description provided for this engineering workspace.'}
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
-                      <div className="flex items-center gap-3">
-                        <span className="flex items-center gap-1 font-mono text-[11px] text-slate-700">
+                    <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-3 tabular-nums">
+                        <span className="flex items-center gap-1 font-mono text-[11px] text-text-secondary">
                           <FolderOpen className="w-3.5 h-3.5 text-copper-600" />
-                          <strong>{ws.project_count}</strong> {ws.project_count === 1 ? 'project' : 'projects'}
+                          <strong className="text-text-primary">{ws.project_count}</strong>
                         </span>
-                        <span className="flex items-center gap-1 font-mono text-[11px] text-slate-700">
-                          <Users className="w-3.5 h-3.5 text-emerald-600" />
-                          <strong>{ws.member_count}</strong> {ws.member_count === 1 ? 'member' : 'members'}
+                        <span className="flex items-center gap-1 font-mono text-[11px] text-text-secondary">
+                          <Users className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <strong className="text-text-primary">{ws.member_count}</strong>
                         </span>
                       </div>
 
                       <div className="flex items-center gap-1.5">
-                        {isActiveWorkspace ? (
-                          <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md text-[11px] font-semibold flex items-center gap-1 shadow-2xs">
-                            <Check className="w-3 h-3 text-emerald-600" /> Active
-                          </span>
-                        ) : (
+                        {!isActiveWorkspace && (
                           <Button
                             variant="secondary"
                             size="sm"
+                            leftIcon={<ArrowRightLeft className="w-3 h-3" />}
                             onClick={() => handleSwitchWorkspace(ws.id, ws.name)}
                             disabled={isSwitchingWorkspace}
-                            className="text-[11px] h-7 px-2.5 bg-copper-50 text-copper-800 hover:bg-copper-100 border-copper-200"
+                            className="text-[11px] h-7 px-2.5"
                           >
-                            <ArrowRightLeft className="w-3 h-3 mr-1" />
-                            Switch Into
+                            Switch
                           </Button>
                         )}
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => setManagingMembersWorkspace(ws)}
-                          className="text-[11px] h-7 px-2 hover:bg-slate-100"
-                          title="Manage team members"
+                          className="text-[11px] h-7 px-2"
                         >
                           Team
                         </Button>
@@ -837,7 +844,7 @@ export const UsersPage: React.FC = () => {
         <form onSubmit={handleSubmit(onUserFormSubmit)} className="flex flex-col gap-4">
           <Input
             label="Full Name"
-            placeholder="e.g. Gowtham Thangaraj"
+            placeholder="e.g. Alex Engineer"
             required
             error={errors.full_name?.message}
             {...register('full_name')}
@@ -845,7 +852,7 @@ export const UsersPage: React.FC = () => {
 
           <Input
             label="Username"
-            placeholder="e.g. gowtham"
+            placeholder="e.g. alex_eng"
             required
             error={errors.username?.message}
             {...register('username')}
@@ -854,17 +861,23 @@ export const UsersPage: React.FC = () => {
           <Input
             label="Email Address"
             type="email"
-            placeholder="engineer@engineering.local"
+            placeholder="engineer@company.com"
             required
             error={errors.email?.message}
             {...register('email')}
           />
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Select label="Role Assignment" error={errors.role?.message} {...register('role')}>
-              <option value="ENGINEER">Engineer</option>
-              <option value="PROJECT_MANAGER">Project Manager</option>
-              <option value="ADMIN">System Administrator</option>
+              <option value="ENGINEER" className="bg-surface text-text-primary">
+                Engineer
+              </option>
+              <option value="PROJECT_MANAGER" className="bg-surface text-text-primary">
+                Project Manager
+              </option>
+              <option value="ADMIN" className="bg-surface text-text-primary">
+                System Administrator
+              </option>
             </Select>
 
             <Select
@@ -872,10 +885,12 @@ export const UsersPage: React.FC = () => {
               error={errors.workspace_id?.message}
               {...register('workspace_id')}
             >
-              <option value="">No Workspace</option>
+              <option value="" className="bg-surface text-text-primary">
+                No Workspace
+              </option>
               {workspaces.map((ws) => (
-                <option key={ws.id} value={ws.id}>
-                  🏢 {ws.name}
+                <option key={ws.id} value={ws.id} className="bg-surface text-text-primary">
+                  {ws.name}
                 </option>
               ))}
             </Select>
@@ -918,7 +933,7 @@ export const UsersPage: React.FC = () => {
         <form onSubmit={handleSubmitWorkspace(onWorkspaceFormSubmit)} className="flex flex-col gap-4">
           <Input
             label="Workspace Name"
-            placeholder="e.g. Battery Management & Firmware Workspace"
+            placeholder="e.g. Battery Management & Firmware"
             required
             error={workspaceErrors.name?.message}
             {...registerWorkspace('name')}
@@ -932,18 +947,19 @@ export const UsersPage: React.FC = () => {
           />
 
           {!editingWorkspace && (
-            <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
+            <label
+              htmlFor="autoSwitch"
+              className="flex items-center gap-2 pt-2 border-t border-border text-xs text-text-secondary cursor-pointer select-none font-medium"
+            >
               <input
                 type="checkbox"
                 id="autoSwitch"
                 checked={autoSwitchToCreated}
                 onChange={(e) => setAutoSwitchToCreated(e.target.checked)}
-                className="rounded border-slate-300 text-copper-600 focus:ring-copper-500 cursor-pointer"
+                className="rounded border-border-strong text-copper-600 focus:ring-copper-500 cursor-pointer"
               />
-              <label htmlFor="autoSwitch" className="text-xs text-slate-700 cursor-pointer select-none font-medium">
-                Switch into this workspace immediately after creation
-              </label>
-            </div>
+              Switch into this workspace immediately after creation
+            </label>
           )}
         </form>
       </Modal>
@@ -959,26 +975,25 @@ export const UsersPage: React.FC = () => {
         size="lg"
       >
         <div className="flex flex-col gap-5">
-          {/* Add member section */}
-          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg flex flex-col sm:flex-row sm:items-end gap-3">
+          <div className="p-3.5 bg-surface-subtle border border-border rounded-xl flex flex-col sm:flex-row sm:items-end gap-3">
             <div className="flex-1">
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Assign User to {managingMembersWorkspace?.name}
-              </label>
-              <select
+              <Select
+                label={`Assign user to ${managingMembersWorkspace?.name || 'workspace'}`}
                 value={selectedUserToAssign}
                 onChange={(e) => setSelectedUserToAssign(e.target.value)}
-                className="w-full text-xs bg-white border border-border rounded-md px-3 py-2 text-text-primary focus:outline-none focus:ring-1 focus:ring-copper-500"
               >
-                <option value="">Select an engineer or manager...</option>
+                <option value="" className="bg-surface text-text-primary">
+                  Select an engineer or manager...
+                </option>
                 {allUsers
                   .filter((u) => u.workspace_id !== managingMembersWorkspace?.id)
                   .map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.full_name} ({u.role.toLowerCase()}) — {u.workspace_name ? `currently in ${u.workspace_name}` : 'Unassigned'}
+                    <option key={u.id} value={u.id} className="bg-surface text-text-primary">
+                      {u.full_name} ({u.role.toLowerCase()}) —{' '}
+                      {u.workspace_name ? `in ${u.workspace_name}` : 'Unassigned'}
                     </option>
                   ))}
-              </select>
+              </Select>
             </div>
 
             <Button
@@ -996,39 +1011,38 @@ export const UsersPage: React.FC = () => {
               }}
               leftIcon={<Plus className="w-3.5 h-3.5" />}
             >
-              Assign to Workspace
+              Assign
             </Button>
           </div>
 
-          {/* Current members list */}
           <div>
-            <h4 className="text-xs font-semibold text-slate-700 mb-2.5">
+            <h4 className="text-xs font-semibold text-text-secondary mb-2.5 tabular-nums">
               Assigned Members ({currentWsMembers.length})
             </h4>
 
             {isLoadingWsMembers ? (
               <div className="py-6 flex justify-center">
-                <Clock className="w-5 h-5 text-copper-500 animate-spin" />
+                <Clock className="w-5 h-5 text-copper-600 animate-spin" />
               </div>
             ) : currentWsMembers.length === 0 ? (
-              <p className="text-xs text-slate-400 italic py-4 text-center bg-slate-50 border border-slate-100 rounded-lg">
-                No members currently assigned to this workspace. Select an engineer above to assign them.
+              <p className="text-xs text-text-muted py-6 text-center bg-surface-subtle/50 border border-dashed border-border rounded-xl">
+                No members currently assigned to this workspace.
               </p>
             ) : (
-              <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-64 overflow-y-auto">
+              <div className="border border-border rounded-xl divide-y divide-border max-h-64 overflow-y-auto bg-surface">
                 {currentWsMembers.map((member) => (
                   <div
                     key={member.id}
-                    className="p-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors"
+                    className="p-3 flex items-center justify-between gap-3 hover:bg-surface-hover/50 transition-colors"
                   >
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <Avatar name={member.full_name} src={member.avatar_url} size="sm" />
-                      <div className="flex flex-col">
-                        <span className="text-xs font-semibold text-slate-900 leading-tight">
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-xs font-semibold text-text-primary leading-tight truncate">
                           {member.full_name}
                         </span>
-                        <span className="text-[10px] text-slate-500 font-mono">
-                          {member.email} • {member.role.toLowerCase()}
+                        <span className="text-[10px] text-text-muted font-mono truncate">
+                          {member.email} · {member.role.toLowerCase()}
                         </span>
                       </div>
                     </div>
@@ -1044,7 +1058,7 @@ export const UsersPage: React.FC = () => {
                         }
                       }}
                       disabled={removeMemberMutation.isPending}
-                      className="px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 rounded border border-red-200 transition-colors inline-flex items-center gap-1"
+                      className="px-2 py-1 text-[11px] font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-md border border-red-200 dark:border-red-900/60 transition-colors inline-flex items-center gap-1 shrink-0"
                       title="Remove from this workspace"
                     >
                       <UserMinus className="w-3 h-3" />
@@ -1065,16 +1079,18 @@ export const UsersPage: React.FC = () => {
         title="Delete Workspace"
       >
         <div className="flex flex-col gap-4">
-          <div className="flex items-start gap-3 p-3.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700">
-            <AlertTriangle className="w-5 h-5 shrink-0 text-red-600 mt-0.5" />
+          <div className="flex items-start gap-3 p-3.5 bg-red-50 dark:bg-red-950/25 border border-red-200 dark:border-red-900/60 rounded-xl text-xs text-red-700 dark:text-red-300">
+            <AlertTriangle className="w-5 h-5 shrink-0 text-red-600 dark:text-red-400 mt-0.5" />
             <div>
-              <p className="font-semibold text-red-900">Are you sure you want to delete this workspace?</p>
+              <p className="font-semibold text-red-900 dark:text-red-200">
+                Are you sure you want to delete this workspace?
+              </p>
               <p className="mt-1 leading-relaxed">
-                Deleting <strong>{workspaceToDelete?.name}</strong> will reassign any existing team members to another available workspace.
+                Deleting <strong>{workspaceToDelete?.name}</strong> will reassign existing team members to another available workspace.
               </p>
             </div>
           </div>
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="flex items-center justify-end gap-2.5 pt-1">
             <Button
               variant="secondary"
               size="sm"
@@ -1087,7 +1103,9 @@ export const UsersPage: React.FC = () => {
               variant="danger"
               size="sm"
               isLoading={deleteWorkspaceMutation.isPending}
-              onClick={() => workspaceToDelete && deleteWorkspaceMutation.mutate(workspaceToDelete.id)}
+              onClick={() =>
+                workspaceToDelete && deleteWorkspaceMutation.mutate(workspaceToDelete.id)
+              }
             >
               Delete Workspace
             </Button>
@@ -1123,7 +1141,9 @@ export const UsersPage: React.FC = () => {
       <ConfirmDialog
         isOpen={!!userToDelete}
         title="Permanently Delete User"
-        message={`Are you sure you want to permanently delete user "${userToDelete?.full_name || userToDelete?.username}" (${userToDelete?.email})? All assigned tasks will be unassigned and projects will be safely preserved.`}
+        message={`Are you sure you want to permanently delete "${
+          userToDelete?.full_name || userToDelete?.username
+        }" (${userToDelete?.email})? Assigned tasks will be unassigned and projects preserved.`}
         confirmLabel="Delete User"
         variant="danger"
         onConfirm={() => userToDelete && deleteUserMutation.mutate(userToDelete.id)}

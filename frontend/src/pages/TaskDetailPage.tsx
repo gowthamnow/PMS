@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { TaskDetail } from '../components/tasks/TaskDetail';
 import { TaskModal, TaskFormData } from '../components/tasks/TaskModal';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export const TaskDetailPage: React.FC = () => {
@@ -42,33 +42,45 @@ export const TaskDetailPage: React.FC = () => {
 
   if (!id) return null;
 
+  const formattedTaskCode = `#ENG-${
+    task?.task_number ? task.task_number.toString().padStart(3, '0') : id.slice(0, 6)
+  }`;
+
   return (
-    <div className="flex flex-col gap-5">
-      {/* Back button & context */}
-      <div className="flex items-center gap-3">
+    <div className="flex flex-col gap-5 animate-fade-in">
+      {/* Breadcrumb Header */}
+      <div className="flex items-center gap-2.5 pb-3 border-b border-border">
         <button
+          type="button"
           onClick={() => navigate(-1)}
-          className="p-1.5 rounded hover:bg-slate-100 text-text-muted hover:text-text-primary transition-colors"
+          className="p-1.5 rounded-md border border-border bg-surface hover:bg-surface-hover text-text-secondary hover:text-text-primary transition-colors"
           title="Go back"
+          aria-label="Go back"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <div className="text-xs text-text-secondary flex items-center gap-1.5">
+
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-1.5 text-xs text-text-secondary min-w-0"
+        >
           {task?.project ? (
             <Link
               to={`/projects/${task.project_id}`}
-              className="hover:text-copper-700 font-medium"
+              className="hover:text-copper-700 font-medium transition-colors truncate max-w-[240px]"
             >
               {task.project.name}
             </Link>
           ) : (
-            <span>Tasks</span>
+            <Link to="/tasks" className="hover:text-copper-700 font-medium transition-colors">
+              Tasks
+            </Link>
           )}
-          <span>/</span>
-          <span className="font-mono text-text-primary font-semibold">
-            #ENG-{task?.task_number ? task.task_number.toString().padStart(3, '0') : id.slice(0, 6)}
+          <ChevronRight className="w-3.5 h-3.5 text-text-muted shrink-0" />
+          <span className="font-mono tabular-nums text-text-primary font-semibold px-1.5 py-0.5 rounded bg-surface-subtle border border-border">
+            {formattedTaskCode}
           </span>
-        </div>
+        </nav>
       </div>
 
       {/* Task Detail Card */}

@@ -51,7 +51,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     refetchInterval: 30000,
   });
 
-  const unreadCount = unreadData?.count || 0;
+  const unreadCount = unreadData?.unread_count ?? unreadData?.count ?? 0;
 
   const coreNavItems: NavItem[] = [
     { label: 'Dashboard', icon: LayoutDashboard, href: '/dashboard' },

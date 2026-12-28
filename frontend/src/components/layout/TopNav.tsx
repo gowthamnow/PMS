@@ -81,7 +81,7 @@ export const TopNav: React.FC<TopNavProps> = ({ isSidebarCollapsed, onOpenMobile
     enabled: user?.role === 'ADMIN',
   });
 
-  const unreadCount = unreadData?.count || 0;
+  const unreadCount = unreadData?.unread_count ?? unreadData?.count ?? 0;
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

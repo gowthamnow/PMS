@@ -3,23 +3,21 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
-import { Task, ProjectMember, Attachment, TaskStatus, Priority } from '../types';
+import { Task } from '../types';
 import { Tabs, TabItem } from '../components/ui/Tabs';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
-import { Table, Column } from '../components/ui/Table';
 import { Avatar } from '../components/ui/Avatar';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { Spinner } from '../components/ui/Spinner';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorState } from '../components/ui/ErrorState';
 import { Modal } from '../components/ui/Modal';
-import { Input } from '../components/ui/Input';
 import { Select } from '../components/ui/Select';
 import { TaskRow } from '../components/tasks/TaskRow';
 import { TaskFilters, TaskFilterValues } from '../components/tasks/TaskFilters';
 import { TaskModal, TaskFormData } from '../components/tasks/TaskModal';
-import { formatDate, formatFileSize, isOverdue } from '../lib/utils';
+import { formatDate, formatFileSize } from '../lib/utils';
 import { ProjectVaultExplorer } from '../components/vault/ProjectVaultExplorer';
 import {
   FolderOpen,
@@ -33,9 +31,11 @@ import {
   Trash2,
   Download,
   AlertTriangle,
-  Upload,
   BellRing,
   Camera,
+  Building2,
+  ArrowRight,
+  ArrowLeft,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -51,12 +51,7 @@ export const ProjectDetailPage: React.FC = () => {
   const [selectedUserId, setSelectedUserId] = useState('');
   const [memberRole, setMemberRole] = useState('MEMBER');
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-
-  // File Vault & Upload states
-  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
-  const [fileToUpload, setFileToUpload] = useState<File | null>(null);
-  const [fileFilterCategory, setFileFilterCategory] = useState<string>('ALL');
-  const [fileSearch, setFileSearch] = useState<string>('');
+  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
 
   // Task filters for Tasks tab
   const [taskFilters, setTaskFilters] = useState<TaskFilterValues>({
@@ -81,11 +76,12 @@ export const ProjectDetailPage: React.FC = () => {
     try {
       setIsUploadingCover(true);
       await api.projects.uploadProjectImage(id, file);
-      queryClient.invalidateQueries({ queryKey: ['project', id] });
+      // Fixed cache key bug: matches ['projects', id] queryKey
+      queryClient.invalidateQueries({ queryKey: ['projects', id] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       toast.success('Project cover image updated!');
-    } catch {
-      toast.error('Failed to update project image.');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Failed to update project image.');
     } finally {
       setIsUploadingCover(false);
       e.target.value = '';
@@ -146,7 +142,7 @@ export const ProjectDetailPage: React.FC = () => {
   });
 
   // 6. Fetch Attachments
-  const { data: attachments = [], isLoading: isLoadingAttachments } = useQuery({
+  const { data: attachments = [] } = useQuery({
     queryKey: ['attachments', { project_id: id }],
     queryFn: () => api.attachments.getAttachments({ project_id: id }),
     enabled: !!id,
@@ -200,24 +196,16 @@ export const ProjectDetailPage: React.FC = () => {
     mutationFn: (userId: string) => api.projects.removeProjectMember(id!, userId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['projects', id, 'members'] });
+      queryClient.invalidateQueries({ queryKey: ['projects', id] });
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
       toast.success('Member removed');
     },
-  });
-
-  // Project Document Upload Mutation
-  const uploadFileMutation = useMutation({
-    mutationFn: (file: File) => api.attachments.uploadAttachment({ projectId: id! }, file),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['attachments', { project_id: id }] });
-      setIsUploadModalOpen(false);
-      setFileToUpload(null);
-      toast.success('Project document uploaded successfully');
+    onError: (err: any) => {
+      toast.error(err.response?.data?.detail || 'Failed to remove member');
     },
-    onError: () => toast.error('Failed to upload file'),
   });
 
   // Task Delete Mutation for Admin
-  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
   const deleteTaskMutation = useMutation({
     mutationFn: (taskId: string) => api.tasks.deleteTask(taskId),
     onSuccess: () => {
@@ -229,16 +217,6 @@ export const ProjectDetailPage: React.FC = () => {
     onError: (err: any) => {
       toast.error(err.response?.data?.detail || 'Failed to delete task');
     },
-  });
-
-  // Project Document Delete Mutation
-  const deleteFileMutation = useMutation({
-    mutationFn: (attId: string) => api.attachments.deleteAttachment(attId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['attachments', { project_id: id }] });
-      toast.success('File deleted');
-    },
-    onError: () => toast.error('Failed to delete file'),
   });
 
   // Project Delete Mutation
@@ -306,23 +284,33 @@ export const ProjectDetailPage: React.FC = () => {
     },
     {
       id: 'files',
-      label: 'Files & Storage Vault',
+      label: 'Files & Vault',
       icon: <FileText className="w-4 h-4" />,
       count: attachments.length,
     },
   ];
 
   const projectTasksList = tasksData?.items || [];
-  const liveTotal = stats?.total_tasks ?? tasksData?.total ?? projectTasksList.length;
-  const liveDone = stats?.completed_tasks ?? projectTasksList.filter((t) => t.status === 'DONE').length;
-  const totalTasks = liveTotal;
-  const doneTasks = liveDone;
+  const totalTasks = stats?.total_tasks ?? tasksData?.total ?? projectTasksList.length;
+  const doneTasks =
+    stats?.completed_tasks ?? projectTasksList.filter((t) => t.status === 'DONE').length;
   const progressPercent = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5 animate-fade-in">
+      {/* Back Nav */}
+      <div className="flex items-center gap-2 text-xs text-text-secondary">
+        <Link
+          to="/projects"
+          className="inline-flex items-center gap-1.5 hover:text-copper-700 font-medium transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          All Projects
+        </Link>
+      </div>
+
       {/* Cover Image / Schematic Banner */}
-      <div className="relative w-full h-44 sm:h-52 rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-xs group">
+      <div className="relative w-full h-44 sm:h-52 rounded-xl overflow-hidden border border-border bg-slate-900 shadow-card group">
         {project.image_url ? (
           <img
             src={project.image_url}
@@ -330,7 +318,7 @@ export const ProjectDetailPage: React.FC = () => {
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
           />
         ) : (
-          <div className="w-full h-full bg-gradient-to-r from-slate-950 via-slate-900 to-copper-950 flex items-center justify-between p-6 sm:p-8 relative overflow-hidden">
+          <div className="w-full h-full bg-gradient-to-br from-slate-950 via-slate-900 to-copper-950 flex items-center justify-between p-6 sm:p-8 relative overflow-hidden">
             <div
               className="absolute inset-0 opacity-15"
               style={{
@@ -339,15 +327,17 @@ export const ProjectDetailPage: React.FC = () => {
                 backgroundSize: '20px 20px',
               }}
             />
-            <div className="relative z-10 flex flex-col gap-1 max-w-lg">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-copper-400 font-semibold">
+            <div className="relative z-10 flex flex-col gap-1.5 max-w-xl">
+              <span className="text-[10px] font-mono uppercase tracking-widest text-amber-400 font-semibold">
                 Hardware Engineering Project
               </span>
               <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
                 {project.name}
               </h2>
-              <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
-                {project.description || project.objectives || 'Hardware, PCB schematics, firmware and engineering deliverables.'}
+              <p className="text-xs text-slate-300/90 line-clamp-2 leading-relaxed">
+                {project.description ||
+                  project.objectives ||
+                  'Hardware, PCB schematics, firmware and engineering deliverables.'}
               </p>
             </div>
           </div>
@@ -364,34 +354,42 @@ export const ProjectDetailPage: React.FC = () => {
               onChange={handleCoverUpload}
             />
             <button
+              type="button"
               onClick={() => coverInputRef.current?.click()}
               disabled={isUploadingCover}
-              className="px-3 py-1.5 rounded-lg bg-black/60 hover:bg-black/85 backdrop-blur-md text-white text-xs font-medium flex items-center gap-1.5 transition-all border border-white/20 shadow-md cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-black/65 hover:bg-black/85 backdrop-blur-md text-white text-xs font-medium flex items-center gap-1.5 transition-all border border-white/20 shadow-md cursor-pointer disabled:opacity-60"
             >
-              <Camera className="w-3.5 h-3.5 text-copper-300" />
-              <span>{isUploadingCover ? 'Uploading...' : project.image_url ? 'Change Cover' : 'Upload Cover Image'}</span>
+              <Camera className="w-3.5 h-3.5 text-amber-300" />
+              <span>
+                {isUploadingCover
+                  ? 'Uploading...'
+                  : project.image_url
+                  ? 'Change Cover'
+                  : 'Upload Cover'}
+              </span>
             </button>
           </div>
         )}
       </div>
 
-      {/* Header Banner */}
-      <div className="bg-white p-6 border border-border rounded-lg shadow-subtle flex flex-col gap-4">
+      {/* Header Action Bar */}
+      <div className="bg-surface p-5 sm:p-6 border border-border rounded-xl shadow-subtle flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex flex-col gap-1 max-w-2xl">
-            <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex flex-col gap-1.5 max-w-2xl min-w-0">
+            <div className="flex items-center gap-2.5 flex-wrap">
               <h1 className="text-xl font-bold text-text-primary tracking-tight">
                 {project.name}
               </h1>
               <Badge variant="project" value={project.status} size="md" />
               <Badge variant="priority" value={project.priority} size="md" />
               {project.workspace_name && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
-                  🏢 {project.workspace_name}
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-surface-subtle text-text-secondary border border-border">
+                  <Building2 className="w-3 h-3 text-text-muted" />
+                  {project.workspace_name}
                 </span>
               )}
             </div>
-            <p className="text-xs text-text-secondary mt-1 leading-relaxed">
+            <p className="text-xs text-text-secondary leading-relaxed">
               {project.description || 'No project description provided.'}
             </p>
           </div>
@@ -401,12 +399,12 @@ export const ProjectDetailPage: React.FC = () => {
               <Button
                 variant="secondary"
                 size="sm"
-                leftIcon={<BellRing className="w-3.5 h-3.5 text-amber-600" />}
+                leftIcon={<BellRing className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />}
                 isLoading={sendStaleRemindersMutation.isPending}
                 onClick={() => sendStaleRemindersMutation.mutate()}
                 title="Send daily email reminders to engineers for pending tasks with PM in CC"
               >
-                Send Pending Reminders
+                Send Reminders
               </Button>
             )}
             <Link to={`/projects/${project.id}/board`}>
@@ -440,25 +438,28 @@ export const ProjectDetailPage: React.FC = () => {
         </div>
 
         {/* Schedule & Progress Bar */}
-        <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
-          <div className="flex items-center gap-6 text-text-secondary">
-            <div className="flex items-center gap-1.5">
+        <div className="pt-3.5 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+          <div className="flex flex-wrap items-center gap-5 text-text-secondary">
+            <div className="flex items-center gap-1.5 tabular-nums">
               <Calendar className="w-3.5 h-3.5 text-text-muted" />
               <span>Start: {formatDate(project.start_date)}</span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 tabular-nums">
               <Clock className="w-3.5 h-3.5 text-text-muted" />
               <span>Target: {formatDate(project.target_date)}</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 min-w-[200px]">
-            <span className="font-mono text-xs font-semibold text-text-primary">
-              {progressPercent}%
+          <div className="flex items-center gap-3 min-w-[220px]">
+            <span className="text-[11px] text-text-muted tabular-nums whitespace-nowrap">
+              {doneTasks}/{totalTasks} tasks
             </span>
-            <div className="w-32">
+            <div className="w-32 flex-1">
               <ProgressBar value={progressPercent} size="sm" showPercentage={false} />
             </div>
+            <span className="font-mono text-xs font-semibold text-text-primary tabular-nums">
+              {progressPercent}%
+            </span>
           </div>
         </div>
       </div>
@@ -468,46 +469,58 @@ export const ProjectDetailPage: React.FC = () => {
 
       {/* Tab 1: Overview */}
       {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div className="lg:col-span-2 flex flex-col gap-5">
             {/* Engineering Objectives */}
-            <div className="bg-white p-5 rounded-lg border border-border shadow-subtle flex flex-col gap-3">
-              <h3 className="text-xs font-bold text-text-primary uppercase tracking-wider">
+            <div className="bg-surface p-5 rounded-xl border border-border shadow-subtle flex flex-col gap-3">
+              <h3 className="text-[11px] font-bold text-text-secondary uppercase tracking-wider">
                 Engineering Objectives &amp; Milestones
               </h3>
-              <div className="text-xs text-text-primary leading-relaxed bg-slate-50 p-4 rounded border border-border whitespace-pre-wrap">
+              <div className="text-xs text-text-primary leading-relaxed bg-surface-subtle p-4 rounded-lg border border-border whitespace-pre-wrap">
                 {project.objectives || 'No detailed objectives specified.'}
               </div>
             </div>
 
             {/* Project Documents Preview */}
-            <div className="bg-white p-5 rounded-lg border border-border shadow-subtle flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold text-text-primary uppercase tracking-wider flex items-center gap-1.5">
+            <div className="bg-surface p-5 rounded-xl border border-border shadow-subtle flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[11px] font-bold text-text-secondary uppercase tracking-wider flex items-center gap-1.5">
                   <FileText className="w-4 h-4 text-copper-600" />
-                  Attached Schematics &amp; Documents ({attachments.length})
+                  Attached Schematics &amp; Documents
+                  <span className="font-mono tabular-nums text-text-muted">
+                    ({attachments.length})
+                  </span>
                 </h3>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => setActiveTab('files')}
-                  className="text-xs text-copper-600 hover:text-copper-700"
+                  rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                  className="text-xs text-copper-700 hover:text-copper-800"
                 >
-                  View All Files &rarr;
+                  Open Vault
                 </Button>
               </div>
               {attachments.length === 0 ? (
-                <p className="text-xs text-text-muted italic">
-                  No files or schematics uploaded yet. Switch to the "Files &amp; Storage Vault" tab to upload CAD/PDF files.
+                <p className="text-xs text-text-muted italic py-2">
+                  No files or schematics uploaded yet. Open the &ldquo;Files &amp; Vault&rdquo; tab
+                  to organize CAD, Gerber, firmware, and PDF deliverables.
                 </p>
               ) : (
-                <div className="divide-y divide-border border border-border rounded-md overflow-hidden text-xs">
+                <div className="divide-y divide-border border border-border rounded-lg overflow-hidden text-xs">
                   {attachments.slice(0, 5).map((att) => (
-                    <div key={att.id} className="p-3 flex items-center justify-between bg-white hover:bg-slate-50">
-                      <div className="flex items-center gap-2.5 truncate mr-2">
-                        <FileText className="w-4 h-4 text-copper-500 shrink-0" />
-                        <span className="font-medium text-text-primary truncate">{att.filename}</span>
-                        <span className="text-[11px] text-text-muted shrink-0 font-mono">({formatFileSize(att.file_size)})</span>
+                    <div
+                      key={att.id}
+                      className="p-3 flex items-center justify-between gap-3 bg-surface hover:bg-surface-hover transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 truncate min-w-0">
+                        <FileText className="w-4 h-4 text-copper-600 shrink-0" />
+                        <span className="font-medium text-text-primary truncate">
+                          {att.filename}
+                        </span>
+                        <span className="text-[11px] text-text-muted shrink-0 font-mono tabular-nums">
+                          {formatFileSize(att.file_size)}
+                        </span>
                       </div>
                       <Button
                         variant="secondary"
@@ -526,42 +539,54 @@ export const ProjectDetailPage: React.FC = () => {
 
           {/* Right side metric cards */}
           <div className="flex flex-col gap-4">
-            <div className="bg-white p-5 rounded-lg border border-border shadow-subtle flex flex-col gap-3">
-              <h4 className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+            <div className="bg-surface p-5 rounded-xl border border-border shadow-subtle flex flex-col gap-3">
+              <h4 className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
                 Task Breakdown
               </h4>
-              <div className="flex flex-col gap-2 font-mono text-xs">
-                <div className="flex justify-between py-1 border-b border-slate-100">
-                  <span className="text-slate-600">To Do</span>
-                  <span className="font-bold">{stats?.tasks_by_status?.TODO || 0}</span>
+              <div className="flex flex-col gap-2 font-mono text-xs tabular-nums">
+                <div className="flex justify-between py-1.5 border-b border-border">
+                  <span className="text-text-secondary font-sans">To Do</span>
+                  <span className="font-bold text-text-primary">
+                    {stats?.tasks_by_status?.TODO || 0}
+                  </span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-100">
-                  <span className="text-blue-600">In Progress</span>
-                  <span className="font-bold">{stats?.tasks_by_status?.IN_PROGRESS || 0}</span>
+                <div className="flex justify-between py-1.5 border-b border-border">
+                  <span className="text-blue-600 dark:text-blue-400 font-sans">In Progress</span>
+                  <span className="font-bold text-text-primary">
+                    {stats?.tasks_by_status?.IN_PROGRESS || 0}
+                  </span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-100">
-                  <span className="text-violet-600">In Review</span>
-                  <span className="font-bold">{stats?.tasks_by_status?.IN_REVIEW || 0}</span>
+                <div className="flex justify-between py-1.5 border-b border-border">
+                  <span className="text-violet-600 dark:text-violet-400 font-sans">In Review</span>
+                  <span className="font-bold text-text-primary">
+                    {stats?.tasks_by_status?.IN_REVIEW || 0}
+                  </span>
                 </div>
-                <div className="flex justify-between py-1 border-b border-slate-100">
-                  <span className="text-red-600">Blocked</span>
-                  <span className="font-bold">{stats?.tasks_by_status?.BLOCKED || 0}</span>
+                <div className="flex justify-between py-1.5 border-b border-border">
+                  <span className="text-red-600 dark:text-red-400 font-sans">Blocked</span>
+                  <span className="font-bold text-text-primary">
+                    {stats?.tasks_by_status?.BLOCKED || 0}
+                  </span>
                 </div>
-                <div className="flex justify-between py-1">
-                  <span className="text-green-600">Done</span>
-                  <span className="font-bold">{stats?.tasks_by_status?.DONE || 0}</span>
+                <div className="flex justify-between py-1.5">
+                  <span className="text-emerald-600 dark:text-emerald-400 font-sans">Done</span>
+                  <span className="font-bold text-text-primary">
+                    {stats?.tasks_by_status?.DONE || 0}
+                  </span>
                 </div>
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-lg border border-border shadow-subtle flex flex-col gap-2">
-              <h4 className="text-xs font-semibold text-text-muted uppercase tracking-wider">
+            <div className="bg-surface p-5 rounded-xl border border-border shadow-subtle flex flex-col gap-1.5">
+              <h4 className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
                 Hours Invested
               </h4>
-              <span className="font-mono text-2xl font-bold text-copper-700">
+              <span className="font-mono text-3xl font-bold text-copper-700 tabular-nums mt-0.5">
                 {stats?.total_hours_logged ?? stats?.total_hours ?? 0}h
               </span>
-              <p className="text-[11px] text-text-muted">Total logged across all engineering tasks</p>
+              <p className="text-[11px] text-text-muted">
+                Total logged across all engineering tasks
+              </p>
             </div>
           </div>
         </div>
@@ -570,28 +595,26 @@ export const ProjectDetailPage: React.FC = () => {
       {/* Tab 2: Tasks List */}
       {activeTab === 'tasks' && (
         <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <TaskFilters
-              filters={taskFilters}
-              onChange={setTaskFilters}
-              users={allUsersData?.items || []}
-              className="flex-1"
-            />
-          </div>
+          <TaskFilters
+            filters={taskFilters}
+            onChange={setTaskFilters}
+            users={allUsersData?.items || []}
+            className="flex-1"
+          />
 
-          <div className="bg-white border border-border rounded-lg overflow-hidden shadow-subtle">
+          <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-subtle">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-border bg-slate-50 font-semibold text-text-secondary uppercase tracking-wider">
-                    <th className="w-10 px-4 py-2.5 text-center">#</th>
-                    <th className="w-24 px-4 py-2.5">ID</th>
-                    <th className="px-4 py-2.5">Title</th>
-                    <th className="w-32 px-4 py-2.5">Status</th>
-                    <th className="w-28 px-4 py-2.5">Priority</th>
-                    <th className="w-36 px-4 py-2.5">Assignee</th>
-                    <th className="w-28 px-4 py-2.5">Due Date</th>
-                    <th className="w-28 px-4 py-2.5 text-right">Logged / Est</th>
+                  <tr className="border-b border-border bg-surface-subtle font-semibold text-text-secondary uppercase tracking-wider text-[11px]">
+                    <th className="w-10 px-4 py-3 text-center">#</th>
+                    <th className="w-24 px-4 py-3">ID</th>
+                    <th className="px-4 py-3">Title</th>
+                    <th className="w-32 px-4 py-3">Status</th>
+                    <th className="w-28 px-4 py-3">Priority</th>
+                    <th className="w-36 px-4 py-3">Assignee</th>
+                    <th className="w-28 px-4 py-3">Due Date</th>
+                    <th className="w-28 px-4 py-3 text-right">Logged / Est</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -626,11 +649,13 @@ export const ProjectDetailPage: React.FC = () => {
 
       {/* Tab 3: Team Members */}
       {activeTab === 'team' && (
-        <div className="bg-white p-5 rounded-lg border border-border shadow-subtle flex flex-col gap-4">
-          <div className="flex items-center justify-between pb-3 border-b border-border">
+        <div className="bg-surface p-5 rounded-xl border border-border shadow-subtle flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-border">
             <div>
               <h3 className="text-sm font-bold text-text-primary">Project Team Members</h3>
-              <p className="text-xs text-text-muted mt-0.5">Engineers and managers assigned to this project.</p>
+              <p className="text-xs text-text-muted mt-0.5">
+                Engineers and managers assigned to this project.
+              </p>
             </div>
             {isManagerOrAdmin && (
               <Button
@@ -652,13 +677,18 @@ export const ProjectDetailPage: React.FC = () => {
             <EmptyState
               heading="No Team Members"
               description="Assign engineers, schematic reviewers, or technicians to this project."
+              action={
+                isManagerOrAdmin
+                  ? { label: 'Assign First Member', onClick: () => setIsMemberModalOpen(true) }
+                  : undefined
+              }
             />
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {members.map((m) => (
                 <div
                   key={m.id || m.user_id}
-                  className="p-3.5 rounded-lg border border-border bg-slate-50/50 flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-lg border border-border bg-surface-subtle/70 hover:bg-surface-hover transition-colors flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <Avatar name={m.user?.full_name || 'Engineer'} size="md" />
@@ -667,7 +697,7 @@ export const ProjectDetailPage: React.FC = () => {
                         {m.user?.full_name}
                       </span>
                       <span className="text-[11px] text-text-muted truncate">{m.user?.email}</span>
-                      <div className="mt-1 flex items-center gap-1.5">
+                      <div className="mt-1.5 flex items-center gap-1.5">
                         {isManagerOrAdmin ? (
                           <select
                             value={m.role}
@@ -677,7 +707,8 @@ export const ProjectDetailPage: React.FC = () => {
                                 role: e.target.value,
                               })
                             }
-                            className="text-[11px] font-semibold bg-white border border-slate-300 rounded px-2 py-0.5 text-slate-800 hover:border-copper-500 focus:outline-none focus:ring-1 focus:ring-copper-500 cursor-pointer shadow-2xs"
+                            aria-label={`Role for ${m.user?.full_name}`}
+                            className="text-[11px] font-medium bg-surface border border-border-strong rounded px-2 py-0.5 text-text-primary hover:border-copper-600 focus:outline-none focus:ring-2 focus:ring-copper-500/20 cursor-pointer"
                           >
                             <option value="MEMBER">Engineer / Member</option>
                             <option value="MANAGER">Project Manager</option>
@@ -692,9 +723,11 @@ export const ProjectDetailPage: React.FC = () => {
 
                   {isManagerOrAdmin && (
                     <button
+                      type="button"
                       onClick={() => removeMemberMutation.mutate(m.user_id)}
-                      className="text-text-muted hover:text-red-600 p-1 rounded"
+                      className="text-text-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 p-1.5 rounded-md transition-colors shrink-0"
                       title="Remove from project"
+                      aria-label={`Remove ${m.user?.full_name} from project`}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -708,10 +741,7 @@ export const ProjectDetailPage: React.FC = () => {
 
       {/* Tab 4: Files / Vault Storage */}
       {activeTab === 'files' && (
-        <ProjectVaultExplorer
-          projectId={project.id}
-          projectName={project.name}
-        />
+        <ProjectVaultExplorer projectId={project.id} projectName={project.name} />
       )}
 
       {/* Task Creation Modal */}
@@ -759,7 +789,9 @@ export const ProjectDetailPage: React.FC = () => {
             {allUsersData?.items
               ?.filter(
                 (u) =>
-                  (!project?.workspace_id || u.workspace_id === project?.workspace_id || u.username === 'ai_engineer') &&
+                  (!project?.workspace_id ||
+                    u.workspace_id === project?.workspace_id ||
+                    u.username === 'ai_engineer') &&
                   !members.some((m) => m.user_id === u.id)
               )
               .map((u) => (
@@ -781,70 +813,7 @@ export const ProjectDetailPage: React.FC = () => {
         </div>
       </Modal>
 
-      {/* Upload Project Document Modal */}
-      <Modal
-        isOpen={isUploadModalOpen}
-        onClose={() => {
-          setIsUploadModalOpen(false);
-          setFileToUpload(null);
-        }}
-        title="Upload Project File & Schematics"
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setIsUploadModalOpen(false);
-                setFileToUpload(null);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={!fileToUpload}
-              isLoading={uploadFileMutation.isPending}
-              onClick={() => {
-                if (fileToUpload) {
-                  uploadFileMutation.mutate(fileToUpload);
-                }
-              }}
-            >
-              Upload Document
-            </Button>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-4">
-          <div className="p-6 border-2 border-dashed border-slate-300 rounded-lg text-center hover:border-copper-500 transition-colors bg-slate-50">
-            <input
-              type="file"
-              id="file-upload-input"
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files && e.target.files[0]) {
-                  setFileToUpload(e.target.files[0]);
-                }
-              }}
-            />
-            <label htmlFor="file-upload-input" className="cursor-pointer flex flex-col items-center gap-2">
-              <Upload className="w-8 h-8 text-copper-600" />
-              <span className="text-xs font-semibold text-text-primary">
-                {fileToUpload ? fileToUpload.name : 'Click to select project file'}
-              </span>
-              <span className="text-[11px] text-text-muted">
-                {fileToUpload
-                  ? `${formatFileSize(fileToUpload.size)} selected`
-                  : 'Schematics (.kicad_sch), PCB Gerbers (.zip), Firmware (.bin/.hex), BOMs (.csv), Datasheets (.pdf) up to 25MB'}
-              </span>
-            </label>
-          </div>
-        </div>
-      </Modal>
-
-            {/* Delete Task Confirmation Modal */}
+      {/* Delete Task Confirmation Modal */}
       {taskToDelete && (
         <Modal
           isOpen={!!taskToDelete}
@@ -872,15 +841,17 @@ export const ProjectDetailPage: React.FC = () => {
           }
         >
           <div className="flex flex-col gap-2">
-            <p className="text-xs text-slate-700">
+            <p className="text-xs text-text-secondary leading-relaxed">
               Are you sure you want to permanently delete task{' '}
-              <strong className="text-slate-900 font-mono">
-                #ENG-{taskToDelete.task_number ? taskToDelete.task_number.toString().padStart(3, '0') : ''}
+              <strong className="text-text-primary font-mono tabular-nums">
+                #ENG-
+                {taskToDelete.task_number ? taskToDelete.task_number.toString().padStart(3, '0') : ''}
               </strong>{' '}
-              - <strong>{taskToDelete.title}</strong>?
+              — <strong className="text-text-primary">{taskToDelete.title}</strong>?
             </p>
-            <p className="text-[11px] text-red-600 font-medium">
-              This action cannot be undone and will remove this task from all sprint boards, project metrics, and timesheets.
+            <p className="text-[11px] text-red-600 dark:text-red-400 font-medium">
+              This action cannot be undone and will remove this task from all sprint boards,
+              project metrics, and timesheets.
             </p>
           </div>
         </Modal>
@@ -894,16 +865,20 @@ export const ProjectDetailPage: React.FC = () => {
           title="Delete Project"
         >
           <div className="flex flex-col gap-4">
-            <div className="flex items-start gap-3 p-3.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700">
-              <AlertTriangle className="w-5 h-5 shrink-0 text-red-600 mt-0.5" />
+            <div className="flex items-start gap-3 p-3.5 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 rounded-lg text-xs text-red-700 dark:text-red-300">
+              <AlertTriangle className="w-5 h-5 shrink-0 text-red-600 dark:text-red-400 mt-0.5" />
               <div>
-                <p className="font-semibold text-red-900">Are you sure you want to permanently delete this project?</p>
+                <p className="font-semibold text-red-900 dark:text-red-200">
+                  Are you sure you want to permanently delete this project?
+                </p>
                 <p className="mt-1 leading-relaxed">
-                  This action will permanently delete <strong>{project.name}</strong> along with all associated tasks, deliverables, time entries, and uploaded files. This cannot be undone.
+                  This action will permanently delete <strong>{project.name}</strong> along with all
+                  associated tasks, deliverables, time entries, and uploaded files. This cannot be
+                  undone.
                 </p>
               </div>
             </div>
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex items-center justify-end gap-2.5 pt-2">
               <Button
                 variant="secondary"
                 size="sm"

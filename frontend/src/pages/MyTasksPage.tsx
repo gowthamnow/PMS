@@ -3,7 +3,6 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
-import { Task, TaskStatus, Priority } from '../types';
 import { TaskRow } from '../components/tasks/TaskRow';
 import { TaskFilters, TaskFilterValues } from '../components/tasks/TaskFilters';
 import { TaskModal, TaskFormData } from '../components/tasks/TaskModal';
@@ -14,17 +13,7 @@ import { Button } from '../components/ui/Button';
 import { Spinner } from '../components/ui/Spinner';
 import { EmptyState } from '../components/ui/EmptyState';
 import { formatDate, formatDuration, isOverdue, isDueSoon } from '../lib/utils';
-import {
-  CheckSquare,
-  Plus,
-  LayoutGrid,
-  List,
-  Calendar,
-  Clock,
-  ArrowUpRight,
-  User as UserIcon,
-  Filter,
-} from 'lucide-react';
+import { Plus, LayoutGrid, List, Calendar, Clock, ArrowUpRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export const MyTasksPage: React.FC = () => {
@@ -49,7 +38,7 @@ export const MyTasksPage: React.FC = () => {
     queryKey: ['tasks', { scope, ...filters, user_id: user?.id }],
     queryFn: () =>
       api.tasks.getTasks({
-        assignee_id: scope === 'my' ? user?.id : (filters.assignee_id || undefined),
+        assignee_id: scope === 'my' ? user?.id : filters.assignee_id || undefined,
         search: filters.search || undefined,
         status: filters.status.length > 0 ? filters.status : undefined,
         priority: filters.priority.length > 0 ? filters.priority : undefined,
@@ -69,11 +58,11 @@ export const MyTasksPage: React.FC = () => {
   });
 
   const createTaskMutation = useMutation({
-    mutationFn: (data: TaskFormData) => api.tasks.createTask(data),
+    mutationFn: (payload: TaskFormData) => api.tasks.createTask(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       setIsTaskModalOpen(false);
-      toast.success('Task created successfully');
+      toast.success('Task created');
     },
     onError: () => toast.error('Failed to create task'),
   });
@@ -81,75 +70,86 @@ export const MyTasksPage: React.FC = () => {
   const tasksList = data?.items || [];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 animate-fade-in">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-border">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h1 className="text-xl font-bold text-text-primary tracking-tight">Engineering Task Workspace</h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl font-semibold text-text-primary tracking-tight">
+              Engineering Tasks
+            </h1>
+            {!isLoading && (
+              <span className="font-mono tabular-nums text-[11px] font-medium text-text-muted bg-surface-subtle px-2 py-0.5 rounded-full border border-border">
+                {tasksList.length}
+              </span>
+            )}
+          </div>
           <p className="text-xs text-text-secondary mt-0.5">
             Hardware deliverables, PCB milestones, firmware drivers, and tests across projects.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          {/* Scope Toggle: All Tasks vs My Tasks */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Scope Toggle */}
+          <div className="flex items-center bg-surface-subtle p-1 rounded-lg border border-border">
             <button
               type="button"
               onClick={() => setScope('all')}
-              className={`px-3 py-1 rounded-md text-xs font-semibold transition-all ${
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
                 scope === 'all'
-                  ? 'bg-white shadow-xs text-copper-700'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-surface shadow-subtle text-copper-700'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
-              All Project Tasks
+              All Tasks
             </button>
             <button
               type="button"
               onClick={() => setScope('my')}
-              className={`px-3 py-1 rounded-md text-xs font-semibold transition-all ${
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-all ${
                 scope === 'my'
-                  ? 'bg-white shadow-xs text-copper-700'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-surface shadow-subtle text-copper-700'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               Assigned to Me
             </button>
           </div>
 
-          {/* View Mode: Box Grid vs Table */}
-          <div className="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
+          {/* View Mode */}
+          <div className="flex items-center bg-surface-subtle p-1 rounded-lg border border-border">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              title="Box Tile View"
-              className={`p-1.5 rounded-md text-xs font-semibold transition-all ${
+              title="Card Grid View"
+              aria-label="Card Grid View"
+              className={`p-1.5 rounded-md text-xs transition-all ${
                 viewMode === 'grid'
-                  ? 'bg-white shadow-xs text-copper-700'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-surface shadow-subtle text-copper-700'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
-              <LayoutGrid className="w-4 h-4" />
+              <LayoutGrid className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode('table')}
               title="Table List View"
-              className={`p-1.5 rounded-md text-xs font-semibold transition-all ${
+              aria-label="Table List View"
+              className={`p-1.5 rounded-md text-xs transition-all ${
                 viewMode === 'table'
-                  ? 'bg-white shadow-xs text-copper-700'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-surface shadow-subtle text-copper-700'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
-              <List className="w-4 h-4" />
+              <List className="w-3.5 h-3.5" />
             </button>
           </div>
 
           <Button
             variant="primary"
             size="sm"
-            leftIcon={<Plus className="w-4 h-4" />}
+            leftIcon={<Plus className="w-3.5 h-3.5" />}
             onClick={() => setIsTaskModalOpen(true)}
           >
             Create Task
@@ -158,106 +158,104 @@ export const MyTasksPage: React.FC = () => {
       </div>
 
       {/* Filter Bar */}
-      <TaskFilters filters={filters} onChange={setFilters} />
+      <TaskFilters
+        filters={filters}
+        onChange={setFilters}
+        users={usersData?.items || []}
+      />
 
-      {/* Task Content: Loading / Empty / Grid / Table */}
+      {/* Content */}
       {isLoading ? (
-        <div className="p-16 flex flex-col items-center justify-center gap-3 bg-white rounded-lg border border-border shadow-xs">
+        <div className="p-16 flex flex-col items-center justify-center gap-3 bg-surface rounded-xl border border-border shadow-subtle">
           <Spinner size="lg" />
           <p className="text-xs text-text-muted">Loading engineering tasks...</p>
         </div>
       ) : tasksList.length === 0 ? (
-        <div className="p-12 bg-white rounded-lg border border-border shadow-xs text-center">
+        <div className="p-12 bg-surface rounded-xl border border-border shadow-subtle text-center">
           <EmptyState
             heading="No Tasks Found"
             description={
               scope === 'my'
-                ? "You don't have any tasks assigned right now. Switch to 'All Project Tasks' or create a new task."
-                : "No tasks match the selected filter criteria."
+                ? "You don't have any tasks assigned right now. Switch to 'All Tasks' or create a new task."
+                : 'No tasks match the selected filter criteria.'
             }
           />
         </div>
       ) : viewMode === 'grid' ? (
-        /* Box / Card Tile Grid View */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {tasksList.map((task) => {
             const overdue = isOverdue(task.due_date, task.status);
             const dueSoon = isDueSoon(task.due_date, task.status);
-            const taskNum = task.task_number ? task.task_number.toString().padStart(3, '0') : task.id.slice(0, 6);
+            const taskNum = task.task_number
+              ? task.task_number.toString().padStart(3, '0')
+              : task.id.slice(0, 6);
 
             return (
               <div
                 key={task.id}
                 onClick={() => navigate(`/tasks/${task.id}`)}
-                className="group relative flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs hover:shadow-md hover:border-copper-400 transition-all duration-200 cursor-pointer min-h-[200px]"
+                className="group relative flex flex-col justify-between rounded-xl border border-border bg-surface p-4 shadow-subtle hover:shadow-card hover:border-border-strong transition-all cursor-pointer min-h-[192px]"
               >
-                {/* Header: Task # & Badges */}
                 <div className="flex flex-col gap-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold text-copper-700 bg-copper-50 px-2 py-0.5 rounded border border-copper-200">
-                      #ENG-{taskNum}
+                    <span className="font-mono tabular-nums text-[11px] font-semibold text-copper-800 bg-copper-50 px-2 py-0.5 rounded-md border border-copper-600/20">
+                      ENG-{taskNum}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <PriorityBadge priority={task.priority} size="sm" />
-                      <div className="w-6 h-6 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 group-hover:bg-copper-600 group-hover:text-white transition-colors">
+                      <div className="w-6 h-6 rounded-md bg-surface-subtle border border-border flex items-center justify-center text-text-muted group-hover:bg-copper-600 group-hover:border-copper-600 group-hover:text-white transition-colors">
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </div>
                     </div>
                   </div>
 
-                  {/* Title */}
-                  <h3 className="text-sm font-semibold text-slate-900 group-hover:text-copper-700 transition-colors line-clamp-2 leading-snug">
+                  <h3 className="text-sm font-medium text-text-primary group-hover:text-copper-700 transition-colors line-clamp-2 leading-snug">
                     {task.title}
                   </h3>
 
-                  {/* Status Badge */}
                   <div>
                     <StatusBadge status={task.status} size="sm" />
                   </div>
                 </div>
 
-                {/* Footer Section */}
-                <div className="pt-3 mt-3 border-t border-slate-100 flex flex-col gap-2 text-xs">
-                  <div className="flex items-center justify-between text-slate-500 text-[11px]">
-                    {/* Due Date */}
+                <div className="pt-3 mt-3 border-t border-border/70 flex flex-col gap-2 text-xs">
+                  <div className="flex items-center justify-between text-[11px]">
                     {task.due_date ? (
                       <div
-                        className={`flex items-center gap-1 font-medium ${
+                        className={`flex items-center gap-1 tabular-nums ${
                           overdue
-                            ? 'text-red-600 font-semibold'
+                            ? 'text-red-600 dark:text-red-400 font-medium'
                             : dueSoon
-                            ? 'text-amber-600 font-semibold'
-                            : 'text-slate-500'
+                            ? 'text-copper-700 font-medium'
+                            : 'text-text-muted'
                         }`}
                       >
-                        <Calendar className="w-3 h-3" />
+                        <Calendar className="w-3 h-3 shrink-0" />
                         <span>{formatDate(task.due_date, 'MMM d, yyyy')}</span>
                       </div>
                     ) : (
-                      <span className="text-slate-400 italic">No deadline</span>
+                      <span className="text-text-muted">No deadline</span>
                     )}
 
-                    {/* Logged Hours */}
-                    <div className="flex items-center gap-1 text-slate-600 font-mono">
-                      <Clock className="w-3 h-3 text-copper-600" />
+                    <div className="flex items-center gap-1 text-text-secondary font-mono tabular-nums">
+                      <Clock className="w-3 h-3 text-copper-600 shrink-0" />
                       <span>{formatDuration(task.logged_hours || 0)}</span>
                     </div>
                   </div>
 
-                  {/* Assignee */}
-                  <div className="flex items-center justify-between text-[11px] pt-1">
-                    <span className="text-slate-400 text-[10px] uppercase font-mono tracking-wider">
+                  <div className="flex items-center justify-between text-[11px] pt-0.5">
+                    <span className="text-text-muted text-[10px] uppercase tracking-wider font-medium">
                       Assignee
                     </span>
                     {task.assignee ? (
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
                         <Avatar name={task.assignee.full_name} size="xs" />
-                        <span className="font-medium text-slate-700 truncate max-w-[120px]">
+                        <span className="font-medium text-text-secondary truncate max-w-[120px]">
                           {task.assignee.full_name}
                         </span>
                       </div>
                     ) : (
-                      <span className="text-slate-400 italic">Unassigned</span>
+                      <span className="text-text-muted">Unassigned</span>
                     )}
                   </div>
                 </div>
@@ -266,23 +264,22 @@ export const MyTasksPage: React.FC = () => {
           })}
         </div>
       ) : (
-        /* Table List View */
-        <div className="bg-white border border-border rounded-lg shadow-card overflow-hidden">
+        <div className="bg-surface border border-border rounded-xl shadow-subtle overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-border bg-slate-50 font-semibold text-text-secondary uppercase tracking-wider">
+                <tr className="border-b border-border bg-surface-subtle font-semibold text-text-muted uppercase tracking-wider text-[11px]">
                   <th className="w-10 px-4 py-2.5 text-center">#</th>
                   <th className="w-24 px-4 py-2.5">ID</th>
                   <th className="px-4 py-2.5">Title</th>
                   <th className="w-32 px-4 py-2.5">Status</th>
                   <th className="w-28 px-4 py-2.5">Priority</th>
-                  <th className="w-36 px-4 py-2.5">Assignee</th>
+                  <th className="w-40 px-4 py-2.5">Assignee</th>
                   <th className="w-28 px-4 py-2.5">Due Date</th>
                   <th className="w-28 px-4 py-2.5 text-right">Logged</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody>
                 {tasksList.map((task) => (
                   <TaskRow
                     key={task.id}

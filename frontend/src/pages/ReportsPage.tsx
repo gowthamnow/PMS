@@ -3,22 +3,20 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { Tabs, TabItem } from '../components/ui/Tabs';
 import { Button } from '../components/ui/Button';
-import { Table, Column } from '../components/ui/Table';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { Badge } from '../components/ui/Badge';
 import { Avatar } from '../components/ui/Avatar';
 import { Spinner } from '../components/ui/Spinner';
-import { ErrorState } from '../components/ui/ErrorState';
 import { WorkloadBar } from '../components/charts/WorkloadBar';
 import { formatDate, formatDuration } from '../lib/utils';
 import {
-  BarChart2,
   Download,
   FolderOpen,
   Users,
   Clock,
   AlertTriangle,
-  Calendar,
+  CheckCircle2,
+  Filter,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -30,28 +28,19 @@ export const ReportsPage: React.FC = () => {
   const [timeProjectFilter, setTimeProjectFilter] = useState('');
 
   // 1. Fetch Project Progress
-  const {
-    data: progressData,
-    isLoading: isLoadingProgress,
-  } = useQuery({
+  const { data: progressData, isLoading: isLoadingProgress } = useQuery({
     queryKey: ['reports', 'project-progress'],
     queryFn: () => api.reports.getProjectProgress(),
   });
 
   // 2. Fetch Team Workload
-  const {
-    data: workloadData = [],
-    isLoading: isLoadingWorkload,
-  } = useQuery({
+  const { data: workloadData = [], isLoading: isLoadingWorkload } = useQuery({
     queryKey: ['reports', 'team-workload'],
     queryFn: () => api.reports.getTeamWorkload(),
   });
 
   // 3. Fetch Time Log
-  const {
-    data: timeLogs = [],
-    isLoading: isLoadingTimeLogs,
-  } = useQuery({
+  const { data: timeLogs = [], isLoading: isLoadingTimeLogs } = useQuery({
     queryKey: ['reports', 'time-log', { user_id: timeUserFilter, project_id: timeProjectFilter }],
     queryFn: () =>
       api.reports.getTimeLog({
@@ -61,10 +50,7 @@ export const ReportsPage: React.FC = () => {
   });
 
   // 4. Fetch Overdue Tasks
-  const {
-    data: overdueTasks = [],
-    isLoading: isLoadingOverdue,
-  } = useQuery({
+  const { data: overdueTasks = [], isLoading: isLoadingOverdue } = useQuery({
     queryKey: ['reports', 'overdue-tasks'],
     queryFn: () => api.reports.getOverdueTasks(),
   });
@@ -112,9 +98,11 @@ export const ReportsPage: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-border">
         <div>
-          <h1 className="text-xl font-bold text-text-primary tracking-tight">Engineering Reports</h1>
+          <h1 className="text-xl font-semibold text-text-primary tracking-tight">
+            Engineering Reports
+          </h1>
           <p className="text-xs text-text-secondary mt-0.5">
             Deliverable metrics, team velocity, bench time tracking, and risk analysis.
           </p>
@@ -134,28 +122,28 @@ export const ReportsPage: React.FC = () => {
 
       {/* Tab 1: Project Progress */}
       {activeTab === 'progress' && (
-        <div className="bg-white border border-border rounded-lg shadow-card overflow-hidden">
+        <div className="bg-surface border border-border rounded-xl shadow-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-border bg-slate-50 font-semibold text-text-secondary uppercase tracking-wider">
+                <tr className="border-b border-border bg-surface-subtle/70 font-semibold text-text-secondary uppercase tracking-wider">
                   <th className="px-4 py-3">Project</th>
                   <th className="w-32 px-4 py-3">Status</th>
-                  <th className="w-32 px-4 py-3 text-center">Completed / Total</th>
+                  <th className="w-36 px-4 py-3 text-center">Completed / Total</th>
                   <th className="w-56 px-4 py-3">Progress</th>
-                  <th className="w-32 px-4 py-3 text-center">Overdue</th>
+                  <th className="w-28 px-4 py-3 text-center">Overdue</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {isLoadingProgress ? (
                   <tr>
-                    <td colSpan={5} className="py-12 text-center">
+                    <td colSpan={5} className="py-14 text-center">
                       <Spinner size="md" />
                     </td>
                   </tr>
                 ) : progressList.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="py-12 text-center text-text-muted italic">
+                    <td colSpan={5} className="py-14 text-center text-text-muted">
                       No project progress records available.
                     </td>
                   </tr>
@@ -167,24 +155,25 @@ export const ReportsPage: React.FC = () => {
                     const pct = proj.percentage ?? proj.progress_percentage ?? 0;
                     const overdueCount = proj.overdue_count ?? 0;
                     return (
-                      <tr key={proj.project_id || proj.id || projName} className="hover:bg-slate-50">
-                        <td className="px-4 py-3 font-semibold text-text-primary">{projName}</td>
+                      <tr
+                        key={proj.project_id || proj.id || projName}
+                        className="hover:bg-surface-hover/60 transition-colors"
+                      >
+                        <td className="px-4 py-3 font-medium text-text-primary">{projName}</td>
                         <td className="px-4 py-3">
                           <Badge variant="project" value={proj.status || 'ACTIVE'} size="sm" />
                         </td>
-                        <td className="px-4 py-3 text-center font-mono text-text-secondary">
+                        <td className="px-4 py-3 text-center font-mono text-text-secondary tabular-nums">
                           {completed} / {total}
                         </td>
                         <td className="px-4 py-3">
-                          <ProgressBar
-                            value={pct}
-                            size="md"
-                            showPercentage={true}
-                          />
+                          <ProgressBar value={pct} size="md" showPercentage={true} />
                         </td>
                         <td
-                          className={`px-4 py-3 text-center font-mono font-bold ${
-                            overdueCount > 0 ? 'text-red-600' : 'text-slate-400'
+                          className={`px-4 py-3 text-center font-mono font-semibold tabular-nums ${
+                            overdueCount > 0
+                              ? 'text-red-600 dark:text-red-400'
+                              : 'text-text-muted'
                           }`}
                         >
                           {overdueCount}
@@ -201,19 +190,19 @@ export const ReportsPage: React.FC = () => {
 
       {/* Tab 2: Team Workload */}
       {activeTab === 'workload' && (
-        <div className="flex flex-col gap-6">
-          <div className="bg-white p-5 border border-border rounded-lg shadow-subtle flex flex-col gap-3">
-            <h3 className="text-xs font-bold text-text-primary uppercase tracking-wider">
+        <div className="flex flex-col gap-5">
+          <div className="bg-surface p-5 border border-border rounded-xl shadow-subtle flex flex-col gap-3">
+            <h3 className="text-xs font-semibold text-text-primary uppercase tracking-wider">
               Engineering Workload Distribution
             </h3>
             <WorkloadBar data={safeWorkloadData} />
           </div>
 
-          <div className="bg-white border border-border rounded-lg shadow-card overflow-hidden">
+          <div className="bg-surface border border-border rounded-xl shadow-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-border bg-slate-50 font-semibold text-text-secondary uppercase tracking-wider">
+                  <tr className="border-b border-border bg-surface-subtle/70 font-semibold text-text-secondary uppercase tracking-wider">
                     <th className="px-4 py-3">Engineer</th>
                     <th className="w-24 px-4 py-3 text-center">To Do</th>
                     <th className="w-28 px-4 py-3 text-center">In Progress</th>
@@ -227,47 +216,48 @@ export const ReportsPage: React.FC = () => {
                 <tbody className="divide-y divide-border">
                   {isLoadingWorkload ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center">
+                      <td colSpan={8} className="py-14 text-center">
                         <Spinner size="md" />
                       </td>
                     </tr>
                   ) : safeWorkloadData.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-text-muted italic">
+                      <td colSpan={8} className="py-14 text-center text-text-muted">
                         No team workload data available.
                       </td>
                     </tr>
                   ) : (
                     safeWorkloadData.map((item: any) => {
-                      const fullName = item.full_name || item.user?.full_name || item.username || 'Engineer';
+                      const fullName =
+                        item.full_name || item.user?.full_name || item.username || 'Engineer';
                       const keyId = item.user_id || item.user?.id || item.username;
                       return (
-                        <tr key={keyId} className="hover:bg-slate-50">
-                          <td className="px-4 py-3 flex items-center gap-2">
-                            <Avatar name={fullName} size="xs" />
-                            <span className="font-semibold text-text-primary">
-                              {fullName}
-                            </span>
+                        <tr key={keyId} className="hover:bg-surface-hover/60 transition-colors">
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2.5">
+                              <Avatar name={fullName} size="xs" />
+                              <span className="font-medium text-text-primary">{fullName}</span>
+                            </div>
                           </td>
-                          <td className="px-4 py-3 text-center font-mono text-slate-600">
+                          <td className="px-4 py-3 text-center font-mono text-text-secondary tabular-nums">
                             {item.todo ?? item.tasks_by_status?.TODO ?? 0}
                           </td>
-                          <td className="px-4 py-3 text-center font-mono text-blue-600 font-semibold">
+                          <td className="px-4 py-3 text-center font-mono text-blue-600 dark:text-blue-400 font-semibold tabular-nums">
                             {item.in_progress ?? item.tasks_by_status?.IN_PROGRESS ?? 0}
                           </td>
-                          <td className="px-4 py-3 text-center font-mono text-violet-600">
+                          <td className="px-4 py-3 text-center font-mono text-violet-600 dark:text-violet-400 tabular-nums">
                             {item.in_review ?? item.tasks_by_status?.IN_REVIEW ?? 0}
                           </td>
-                          <td className="px-4 py-3 text-center font-mono text-red-600 font-bold">
+                          <td className="px-4 py-3 text-center font-mono text-red-600 dark:text-red-400 font-semibold tabular-nums">
                             {item.blocked ?? item.tasks_by_status?.BLOCKED ?? 0}
                           </td>
-                          <td className="px-4 py-3 text-center font-mono text-green-600">
+                          <td className="px-4 py-3 text-center font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">
                             {item.done ?? item.tasks_by_status?.DONE ?? 0}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono font-semibold text-text-primary">
+                          <td className="px-4 py-3 text-right font-mono font-semibold text-text-primary tabular-nums">
                             {item.total_tasks ?? 0}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono font-bold text-copper-700">
+                          <td className="px-4 py-3 text-right font-mono font-semibold text-copper-700 tabular-nums">
                             {item.hours_this_week ?? item.logged_hours ?? 0}h
                           </td>
                         </tr>
@@ -282,19 +272,23 @@ export const ReportsPage: React.FC = () => {
       )}
 
       {/* Tab 3: Time Log */}
-
       {activeTab === 'timelog' && (
         <div className="flex flex-col gap-4">
-          <div className="bg-white p-3 border border-border rounded-lg shadow-subtle flex flex-wrap items-center gap-3 text-xs">
-            <span className="font-semibold text-text-secondary">Filters:</span>
+          <div className="bg-surface px-4 py-3 border border-border rounded-xl shadow-subtle flex flex-wrap items-center gap-3 text-xs">
+            <span className="font-medium text-text-secondary inline-flex items-center gap-1.5">
+              <Filter className="w-3.5 h-3.5 text-text-muted" />
+              Filters:
+            </span>
             <select
               value={timeUserFilter}
               onChange={(e) => setTimeUserFilter(e.target.value)}
-              className="bg-slate-50 border border-border rounded-md px-2.5 py-1 text-text-primary"
+              className="h-8 bg-surface-subtle border border-border rounded-md px-2.5 text-xs text-text-primary focus:outline-none focus:ring-2 focus:ring-copper-500/20 focus:border-copper-600"
             >
-              <option value="">All Engineers</option>
+              <option value="" className="bg-surface text-text-primary">
+                All Engineers
+              </option>
               {usersData?.items?.map((u) => (
-                <option key={u.id} value={u.id}>
+                <option key={u.id} value={u.id} className="bg-surface text-text-primary">
                   {u.full_name}
                 </option>
               ))}
@@ -303,22 +297,24 @@ export const ReportsPage: React.FC = () => {
             <select
               value={timeProjectFilter}
               onChange={(e) => setTimeProjectFilter(e.target.value)}
-              className="bg-slate-50 border border-border rounded-md px-2.5 py-1 text-text-primary"
+              className="h-8 bg-surface-subtle border border-border rounded-md px-2.5 text-xs text-text-primary focus:outline-none focus:ring-2 focus:ring-copper-500/20 focus:border-copper-600"
             >
-              <option value="">All Projects</option>
+              <option value="" className="bg-surface text-text-primary">
+                All Projects
+              </option>
               {projectsData?.items?.map((p) => (
-                <option key={p.id} value={p.id}>
+                <option key={p.id} value={p.id} className="bg-surface text-text-primary">
                   {p.name}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="bg-white border border-border rounded-lg shadow-card overflow-hidden">
+          <div className="bg-surface border border-border rounded-xl shadow-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-border bg-slate-50 font-semibold text-text-secondary uppercase tracking-wider">
+                  <tr className="border-b border-border bg-surface-subtle/70 font-semibold text-text-secondary uppercase tracking-wider">
                     <th className="w-28 px-4 py-3">Date</th>
                     <th className="w-48 px-4 py-3">Engineer</th>
                     <th className="px-4 py-3">Task</th>
@@ -329,39 +325,39 @@ export const ReportsPage: React.FC = () => {
                 <tbody className="divide-y divide-border">
                   {isLoadingTimeLogs ? (
                     <tr>
-                      <td colSpan={5} className="py-12 text-center">
+                      <td colSpan={5} className="py-14 text-center">
                         <Spinner size="md" />
                       </td>
                     </tr>
                   ) : safeTimeLogs.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-12 text-center text-text-muted italic">
+                      <td colSpan={5} className="py-14 text-center text-text-muted">
                         No time log entries recorded.
                       </td>
                     </tr>
                   ) : (
                     safeTimeLogs.map((entry: any) => {
-                      const engName = entry.user_name || entry.user?.full_name || entry.user?.username || 'Engineer';
-                      const taskTitle = entry.task_title || entry.task?.title || 'General Engineering';
+                      const engName =
+                        entry.user_name || entry.user?.full_name || entry.user?.username || 'Engineer';
+                      const taskTitle =
+                        entry.task_title || entry.task?.title || 'General Engineering';
                       const workDate = entry.work_date ? String(entry.work_date).slice(0, 10) : '—';
                       return (
-                        <tr key={entry.id} className="hover:bg-slate-50">
-                          <td className="px-4 py-3 font-mono text-text-secondary whitespace-nowrap">
+                        <tr key={entry.id} className="hover:bg-surface-hover/60 transition-colors">
+                          <td className="px-4 py-3 font-mono text-text-secondary whitespace-nowrap tabular-nums">
                             {workDate}
                           </td>
-                          <td className="px-4 py-3 flex items-center gap-2">
-                            <Avatar name={engName} size="xs" />
-                            <span className="font-medium text-text-primary">
-                              {engName}
-                            </span>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              <Avatar name={engName} size="xs" />
+                              <span className="font-medium text-text-primary">{engName}</span>
+                            </div>
                           </td>
-                          <td className="px-4 py-3 font-medium text-text-primary">
-                            {taskTitle}
-                          </td>
+                          <td className="px-4 py-3 font-medium text-text-primary">{taskTitle}</td>
                           <td className="px-4 py-3 text-text-secondary">
                             {entry.description || '—'}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono font-bold text-copper-700 whitespace-nowrap">
+                          <td className="px-4 py-3 text-right font-mono font-semibold text-copper-700 whitespace-nowrap tabular-nums">
                             {formatDuration(entry.duration_hours || 0)}
                           </td>
                         </tr>
@@ -377,11 +373,11 @@ export const ReportsPage: React.FC = () => {
 
       {/* Tab 4: Overdue Tasks */}
       {activeTab === 'overdue' && (
-        <div className="bg-white border border-border rounded-lg shadow-card overflow-hidden">
+        <div className="bg-surface border border-border rounded-xl shadow-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-border bg-slate-50 font-semibold text-text-secondary uppercase tracking-wider">
+                <tr className="border-b border-border bg-surface-subtle/70 font-semibold text-text-secondary uppercase tracking-wider">
                   <th className="w-24 px-4 py-3">Task ID</th>
                   <th className="px-4 py-3">Title</th>
                   <th className="w-36 px-4 py-3">Project</th>
@@ -393,24 +389,31 @@ export const ReportsPage: React.FC = () => {
               <tbody className="divide-y divide-border">
                 {isLoadingOverdue ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center">
+                    <td colSpan={6} className="py-14 text-center">
                       <Spinner size="md" />
                     </td>
                   </tr>
                 ) : safeOverdueTasks.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-green-700 font-medium">
-                      ✓ No overdue tasks found. All deliverables are on track!
+                    <td colSpan={6} className="py-14 text-center">
+                      <span className="inline-flex items-center gap-2 text-emerald-700 dark:text-emerald-400 font-medium">
+                        <CheckCircle2 className="w-4 h-4" />
+                        No overdue tasks found. All deliverables are on track.
+                      </span>
                     </td>
                   </tr>
                 ) : (
                   safeOverdueTasks.map((t: any) => {
-                    const assigneeName = t.assignee_name || t.assignee?.full_name || t.assignee?.username;
+                    const assigneeName =
+                      t.assignee_name || t.assignee?.full_name || t.assignee?.username;
                     const projectName = t.project_name || t.project?.name || '—';
                     const dueDateStr = t.due_date ? formatDate(t.due_date, 'MMM d, yyyy') : '—';
                     return (
-                      <tr key={t.id} className="hover:bg-red-50/20">
-                        <td className="px-4 py-3 font-mono font-semibold text-red-600">
+                      <tr
+                        key={t.id}
+                        className="hover:bg-red-50/50 dark:hover:bg-red-950/20 transition-colors"
+                      >
+                        <td className="px-4 py-3 font-mono font-semibold text-red-600 dark:text-red-400 tabular-nums">
                           #ENG-{t.task_number ? t.task_number.toString().padStart(3, '0') : t.id.slice(0, 6)}
                         </td>
                         <td className="px-4 py-3 font-medium text-text-primary">{t.title}</td>
@@ -419,16 +422,16 @@ export const ReportsPage: React.FC = () => {
                           {assigneeName ? (
                             <div className="flex items-center gap-1.5">
                               <Avatar name={assigneeName} size="xs" />
-                              <span>{assigneeName}</span>
+                              <span className="text-text-primary">{assigneeName}</span>
                             </div>
                           ) : (
-                            <span className="text-text-muted italic">Unassigned</span>
+                            <span className="text-text-muted">Unassigned</span>
                           )}
                         </td>
-                        <td className="px-4 py-3 font-mono text-red-600">
+                        <td className="px-4 py-3 font-mono text-red-600 dark:text-red-400 tabular-nums">
                           {dueDateStr}
                         </td>
-                        <td className="px-4 py-3 text-right font-mono font-bold text-red-600">
+                        <td className="px-4 py-3 text-right font-mono font-semibold text-red-600 dark:text-red-400 tabular-nums">
                           {t.days_overdue ?? 0} days
                         </td>
                       </tr>
@@ -436,7 +439,6 @@ export const ReportsPage: React.FC = () => {
                   })
                 )}
               </tbody>
-
             </table>
           </div>
         </div>

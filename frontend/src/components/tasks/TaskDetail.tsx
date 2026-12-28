@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Task, TaskComment, Attachment, TimeEntry, TaskStatus, Priority } from '../../types';
+import { Task, TimeEntry, TaskStatus } from '../../types';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { StatusBadge } from './StatusBadge';
@@ -10,32 +10,26 @@ import { Button } from '../ui/Button';
 import { Textarea } from '../ui/Textarea';
 import { MentionTextarea } from '../ui/MentionTextarea';
 import { Input } from '../ui/Input';
-import { DatePicker } from '../ui/DatePicker';
 import { Spinner } from '../ui/Spinner';
 import { EmptyState } from '../ui/EmptyState';
 import { Modal } from '../ui/Modal';
-import { formatDate, formatRelativeTime, formatDuration, formatFileSize, isOverdue } from '../../lib/utils';
+import {
+  formatDate,
+  formatRelativeTime,
+  formatDuration,
+  formatFileSize,
+  isOverdue,
+} from '../../lib/utils';
 import {
   Calendar,
   Clock,
-  GitCommit,
-  GitPullRequest,
-  Paperclip,
   Trash2,
   Download,
   Send,
-  Plus,
   CheckCircle2,
-  ExternalLink,
   Edit2,
-  User,
-  ShieldCheck,
-  Upload,
   AlertTriangle,
-  Mail,
-  Sparkles,
-  Bot,
-  GitBranch,
+  Upload,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -60,7 +54,6 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
 
   const isAdminOrManager = currentUser?.role === 'ADMIN' || currentUser?.role === 'PROJECT_MANAGER';
   const isAdmin = currentUser?.role === 'ADMIN';
-
 
   // 1. Fetch Task
   const {
@@ -107,7 +100,7 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
     mutationFn: (commentId: string) => api.tasks.deleteComment(taskId, commentId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['task-comments', taskId] });
-      toast.success('Update deleted successfully');
+      toast.success('Update deleted');
     },
     onError: (err: any) => {
       const msg = err?.response?.data?.detail || 'Failed to delete update';
@@ -125,7 +118,7 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
       setLogDescription('');
       queryClient.invalidateQueries({ queryKey: ['time-entries', { task_id: taskId }] });
       queryClient.invalidateQueries({ queryKey: ['tasks', taskId] });
-      toast.success('Hours logged successfully');
+      toast.success('Hours logged');
     },
     onError: () => toast.error('Failed to log time entry'),
   });
@@ -138,6 +131,7 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
       queryClient.invalidateQueries({ queryKey: ['tasks', taskId] });
       toast.success('Time entry removed');
     },
+    onError: () => toast.error('Failed to remove time entry'),
   });
 
   // Delete Task Mutation (Admin Only)
@@ -147,7 +141,7 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      toast.success('Task deleted successfully');
+      toast.success('Task deleted');
       setIsDeleteModalOpen(false);
       if (onClose) onClose();
     },
@@ -163,8 +157,9 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
       queryClient.setQueryData(['tasks', taskId], updated);
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
-      toast.success(`Status updated to ${newStatus}`);
+      toast.success(`Status updated to ${newStatus.replace('_', ' ')}`);
     },
+    onError: () => toast.error('Failed to update status'),
   });
 
   // Delete Attachment Mutation
@@ -184,7 +179,7 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
       setIsDelayModalOpen(false);
       setDelayMessage('');
       queryClient.invalidateQueries({ queryKey: ['task-comments', taskId] });
-      toast.success(res.message || 'Delay inquiry email dispatched with managers in CC!');
+      toast.success(res.message || 'Delay inquiry email dispatched with managers in CC');
     },
     onError: (err: any) => {
       toast.error(err.response?.data?.detail || 'Failed to dispatch delay inquiry');
@@ -215,7 +210,7 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
 
   if (isLoadingTask) {
     return (
-      <div className="p-12 flex flex-col items-center justify-center gap-3 bg-white rounded-lg border border-border">
+      <div className="p-12 flex flex-col items-center justify-center gap-3 bg-surface rounded-xl border border-border">
         <Spinner size="lg" />
         <p className="text-xs text-text-muted">Loading engineering task details...</p>
       </div>
@@ -224,7 +219,7 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
 
   if (taskError || !task) {
     return (
-      <div className="p-8 bg-white rounded-lg border border-border">
+      <div className="p-8 bg-surface rounded-xl border border-border">
         <EmptyState
           heading="Task Not Found"
           description="Could not locate task or you may not have permission to view it."
@@ -241,43 +236,35 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
     (sum, item) => sum + (Number(item.duration_hours) || 0),
     0
   );
+  const taskCode = task.task_number
+    ? task.task_number.toString().padStart(3, '0')
+    : task.id
+    ? task.id.slice(0, 6)
+    : '000';
 
   return (
-    <div className="w-full bg-white border border-border rounded-lg shadow-card overflow-hidden flex flex-col">
+    <div className="w-full bg-surface border border-border rounded-xl shadow-card overflow-hidden flex flex-col">
       {/* Header Banner */}
-      <div className="px-6 py-4 border-b border-border bg-slate-50/70 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <span className="font-mono text-sm font-bold text-copper-700 bg-copper-50 px-2 py-0.5 rounded border border-copper-200">
-            #ENG-{task.task_number ? task.task_number.toString().padStart(3, '0') : (task.id ? task.id.slice(0, 6) : '000')}
+      <div className="px-6 py-4 border-b border-border bg-surface-subtle/60 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="font-mono tabular-nums text-xs font-semibold text-copper-800 bg-copper-50 px-2.5 py-1 rounded-md border border-copper-600/20">
+            ENG-{taskCode}
           </span>
           <StatusBadge status={task.status} size="md" />
           <PriorityBadge priority={task.priority} size="md" />
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* Task Delete Option (Admin Only) */}
-          {isAdmin && (
-            <Button
-              variant="danger"
-              size="sm"
-              leftIcon={<Trash2 className="w-3.5 h-3.5" />}
-              onClick={() => setIsDeleteModalOpen(true)}
-              title="Permanently Delete Task (Admin Only)"
-            >
-              Delete Task
-            </Button>
-          )}
-
+        <div className="flex items-center gap-2 flex-wrap">
           {isAdminOrManager && task.assignee && (
             <Button
               variant="secondary"
               size="sm"
-              className="bg-red-50 hover:bg-red-100 text-red-700 border-red-200"
-              leftIcon={<AlertTriangle className="w-3.5 h-3.5 text-red-600" />}
+              className="bg-red-500/10 hover:bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/20"
+              leftIcon={<AlertTriangle className="w-3.5 h-3.5" />}
               onClick={() => setIsDelayModalOpen(true)}
               title="Send an email to assignee asking why task is delayed"
             >
-              Why Delay? (Send Inquiry)
+              Delay Inquiry
             </Button>
           )}
 
@@ -288,9 +275,22 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
               leftIcon={<Edit2 className="w-3.5 h-3.5" />}
               onClick={() => onEdit(task)}
             >
-              Edit Task
+              Edit
             </Button>
           )}
+
+          {isAdmin && (
+            <Button
+              variant="danger"
+              size="sm"
+              leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+              onClick={() => setIsDeleteModalOpen(true)}
+              title="Permanently Delete Task (Admin Only)"
+            >
+              Delete
+            </Button>
+          )}
+
           {onClose && (
             <Button variant="ghost" size="sm" onClick={onClose}>
               Close
@@ -301,13 +301,15 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
 
       {/* Main Two-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-border">
-        {/* Left Column (2/3): Content, Specs, Git Refs, Comments */}
+        {/* Left Column (2/3): Content, Specs, Comments */}
         <div className="lg:col-span-2 p-6 flex flex-col gap-6">
           {/* Title */}
           <div>
-            <h2 className="text-lg font-bold text-text-primary tracking-tight">{task.title}</h2>
+            <h2 className="text-lg font-semibold text-text-primary tracking-tight leading-snug">
+              {task.title}
+            </h2>
             {task.project && (
-              <p className="text-xs text-text-muted mt-0.5">
+              <p className="text-xs text-text-muted mt-1">
                 Project:{' '}
                 <span className="font-medium text-text-secondary">{task.project.name}</span>
               </p>
@@ -315,35 +317,38 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
           </div>
 
           {/* Description */}
-          <div className="flex flex-col gap-1.5">
-            <h4 className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
+          <div className="flex flex-col gap-2">
+            <h4 className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
               Technical Description &amp; Scope
             </h4>
-            <div className="text-xs text-text-primary leading-relaxed bg-slate-50/60 p-3.5 rounded border border-border whitespace-pre-wrap">
-              {task.description || <span className="text-text-muted italic">No description provided.</span>}
+            <div className="text-xs text-text-primary leading-relaxed bg-surface-subtle p-4 rounded-lg border border-border whitespace-pre-wrap">
+              {task.description || (
+                <span className="text-text-muted italic">No description provided.</span>
+              )}
             </div>
           </div>
 
           {/* Acceptance Criteria */}
-          <div className="flex flex-col gap-1.5">
-            <h4 className="text-xs font-semibold text-text-secondary uppercase tracking-wider flex items-center gap-1.5">
+          <div className="flex flex-col gap-2">
+            <h4 className="text-[11px] font-semibold text-text-muted uppercase tracking-wider flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-copper-600" />
               Acceptance Criteria &amp; Test Specs
             </h4>
-            <div className="text-xs text-text-primary leading-relaxed bg-amber-50/30 p-3.5 rounded border border-amber-200/50 whitespace-pre-wrap font-mono text-[11px]">
+            <div className="text-[11px] text-text-primary leading-relaxed bg-copper-50/40 p-4 rounded-lg border border-copper-600/20 whitespace-pre-wrap font-mono">
               {task.acceptance_criteria || (
-                <span className="text-text-muted font-sans italic">No test criteria set.</span>
+                <span className="text-text-muted font-sans text-xs italic">
+                  No test criteria set.
+                </span>
               )}
             </div>
           </div>
 
           {/* Comments and Progress Logs Stream */}
           <div className="flex flex-col gap-3">
-            <h4 className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
+            <h4 className="text-[11px] font-semibold text-text-muted uppercase tracking-wider tabular-nums">
               Bench Notes &amp; Updates ({comments.length})
             </h4>
 
-            {/* Comment Post Box */}
             <div className="flex flex-col gap-2">
               <MentionTextarea
                 placeholder="Document test progress, pinout measurements, or roadblocks (type @ to mention teammate)..."
@@ -365,17 +370,21 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
               </div>
             </div>
 
-            {/* Comments List */}
             {isLoadingComments ? (
               <div className="py-6 text-center">
                 <Spinner size="sm" />
               </div>
             ) : comments.length === 0 ? (
-              <p className="text-xs text-text-muted italic py-4">No comments logged yet.</p>
+              <p className="text-xs text-text-muted py-4 text-center border border-dashed border-border rounded-lg">
+                No comments logged yet.
+              </p>
             ) : (
-              <div className="divide-y divide-border border border-border rounded-lg bg-white overflow-hidden text-xs">
+              <div className="divide-y divide-border border border-border rounded-lg bg-surface overflow-hidden text-xs">
                 {comments.map((c) => (
-                  <div key={c.id} className="p-3.5 flex flex-col gap-1.5 hover:bg-slate-50/50 group">
+                  <div
+                    key={c.id}
+                    className="p-3.5 flex flex-col gap-1.5 hover:bg-surface-hover/50 transition-colors group"
+                  >
                     <div className="flex items-center justify-between text-[11px]">
                       <div className="flex items-center gap-2">
                         <Avatar name={c.user?.full_name || 'Engineer'} size="xs" />
@@ -384,7 +393,9 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-text-muted">{formatRelativeTime(c.created_at)}</span>
+                        <span className="text-text-muted tabular-nums">
+                          {formatRelativeTime(c.created_at)}
+                        </span>
                         {isAdmin && (
                           <button
                             type="button"
@@ -394,15 +405,16 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
                               }
                             }}
                             disabled={deleteCommentMutation.isPending}
-                            className="p-1 text-slate-400 hover:text-red-600 rounded hover:bg-red-50 transition-colors cursor-pointer"
+                            className="p-1 text-text-muted hover:text-red-600 dark:hover:text-red-400 rounded hover:bg-red-500/10 transition-colors cursor-pointer"
                             title="Delete update (Admin only)"
+                            aria-label="Delete update"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>
                     </div>
-                    <p className="text-text-primary whitespace-pre-wrap leading-relaxed pl-6">
+                    <p className="text-text-primary whitespace-pre-wrap leading-relaxed pl-7">
                       {c.content}
                     </p>
                   </div>
@@ -412,11 +424,11 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
           </div>
         </div>
 
-        {/* Right Column (1/3): Metadata & Time Entries */}
-        <div className="p-6 flex flex-col gap-5 bg-slate-50/30">
+        {/* Right Column (1/3): Metadata, Time Entries & Attachments */}
+        <div className="p-6 flex flex-col gap-5 bg-surface-subtle/30">
           {/* Status Quick Changer */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
+          <div className="flex flex-col gap-2">
+            <span className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
               Status Pipeline
             </span>
             <div className="grid grid-cols-2 gap-1.5">
@@ -424,11 +436,12 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
                 <button
                   key={st}
                   type="button"
+                  disabled={statusMutation.isPending}
                   onClick={() => statusMutation.mutate(st)}
-                  className={`px-2 py-1.5 rounded text-xs font-medium border text-left transition-all ${
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium border text-left transition-all ${
                     task.status === st
-                      ? 'bg-copper-600 text-white border-copper-700 shadow-xs'
-                      : 'bg-white text-text-secondary border-border hover:bg-slate-100'
+                      ? 'bg-copper-600 text-white border-copper-700 shadow-subtle'
+                      : 'bg-surface text-text-secondary border-border hover:bg-surface-hover hover:text-text-primary'
                   }`}
                 >
                   {st.replace('_', ' ')}
@@ -440,12 +453,12 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
           <hr className="border-border" />
 
           {/* Assignee Details */}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
+          <div className="flex flex-col gap-2">
+            <span className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
               Assigned Engineer
             </span>
             {task.assignee ? (
-              <div className="flex items-center gap-2.5 p-2 bg-white rounded border border-border">
+              <div className="flex items-center gap-2.5 p-2.5 bg-surface rounded-lg border border-border">
                 <Avatar name={task.assignee.full_name || task.assignee.username} size="sm" />
                 <div className="flex flex-col min-w-0">
                   <span className="text-xs font-semibold text-text-primary truncate">
@@ -457,38 +470,42 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
                 </div>
               </div>
             ) : (
-              <span className="text-xs text-text-muted italic">Unassigned</span>
+              <span className="text-xs text-text-muted">Unassigned</span>
             )}
           </div>
 
           {/* Dates & Deadlines */}
-          <div className="flex flex-col gap-2 text-xs">
+          <div className="flex flex-col gap-2.5 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-text-muted flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Target Due Date</span>
+                <span>Due Date</span>
               </span>
-              <span className={`font-mono font-semibold ${overdue ? 'text-red-600' : 'text-text-primary'}`}>
-                {task.due_date ? formatDate(task.due_date) : 'None'}
+              <span
+                className={`font-mono tabular-nums font-medium ${
+                  overdue ? 'text-red-600 dark:text-red-400' : 'text-text-primary'
+                }`}
+              >
+                {task.due_date ? formatDate(task.due_date) : '—'}
               </span>
             </div>
 
             <div className="flex items-center justify-between">
               <span className="text-text-muted flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
-                <span>Estimated Time</span>
+                <span>Estimated</span>
               </span>
-              <span className="font-mono text-text-primary">
-                {task.estimated_hours ? `${task.estimated_hours}h` : '0h'}
+              <span className="font-mono tabular-nums text-text-primary">
+                {task.estimated_hours ? formatDuration(task.estimated_hours) : '0h'}
               </span>
             </div>
 
             <div className="flex items-center justify-between">
               <span className="text-text-muted flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-copper-600" />
-                <span>Logged Time</span>
+                <span>Logged</span>
               </span>
-              <span className="font-mono font-bold text-copper-700">
+              <span className="font-mono tabular-nums font-semibold text-copper-700">
                 {totalLogged.toFixed(1)}h
               </span>
             </div>
@@ -496,29 +513,30 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
 
           <hr className="border-border" />
 
-          {/* Timesheet Quick Logger */}
-          <div className="flex flex-col gap-2">
+          {/* Timesheet Quick Logger & History */}
+          <div className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
-                Work Hours Logger
+              <span className="text-[11px] font-semibold text-text-muted uppercase tracking-wider tabular-nums">
+                Work Hours ({safeTimeEntries.length})
               </span>
-              <Button
-                variant="ghost"
-                size="sm"
+              <button
+                type="button"
                 onClick={() => setIsLoggingTime(!isLoggingTime)}
-                className="text-xs text-copper-700 p-0 h-auto"
+                className="text-xs font-medium text-copper-700 hover:text-copper-800 transition-colors"
               >
                 {isLoggingTime ? 'Cancel' : '+ Log Hours'}
-              </Button>
+              </button>
             </div>
 
             {isLoggingTime && (
-              <div className="p-3 bg-white border border-border rounded flex flex-col gap-2 text-xs">
+              <div className="p-3 bg-surface border border-border rounded-lg flex flex-col gap-2.5 text-xs">
                 <div className="grid grid-cols-2 gap-2">
                   <Input
-                    label="Hours (e.g. 2.5)"
+                    label="Hours"
                     type="number"
                     step="0.25"
+                    min="0.25"
+                    placeholder="2.5"
                     value={logHours}
                     onChange={(e) => setLogHours(e.target.value)}
                   />
@@ -530,15 +548,15 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
                   />
                 </div>
                 <Input
-                  label="Bench Notes / Summary"
-                  placeholder="Soldering, scope probe testing..."
+                  label="Bench Notes"
+                  placeholder="Soldering, scope testing..."
                   value={logDescription}
                   onChange={(e) => setLogDescription(e.target.value)}
                 />
                 <Button
                   variant="primary"
                   size="sm"
-                  disabled={!logHours}
+                  disabled={!logHours || parseFloat(logHours) <= 0}
                   isLoading={logTimeMutation.isPending}
                   onClick={() =>
                     logTimeMutation.mutate({
@@ -553,6 +571,49 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
                 </Button>
               </div>
             )}
+
+            {isLoadingTimeEntries ? (
+              <div className="py-2 flex justify-center">
+                <Spinner size="sm" />
+              </div>
+            ) : safeTimeEntries.length > 0 ? (
+              <div className="flex flex-col gap-1.5 max-h-[160px] overflow-y-auto pr-0.5">
+                {safeTimeEntries.slice(0, 8).map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="p-2 bg-surface border border-border rounded-md flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono tabular-nums font-semibold text-copper-700">
+                          {Number(entry.duration_hours || 0).toFixed(1)}h
+                        </span>
+                        <span className="font-mono tabular-nums text-[10px] text-text-muted">
+                          {entry.work_date || (entry as any).date}
+                        </span>
+                      </div>
+                      {entry.description && (
+                        <p className="text-[11px] text-text-secondary truncate mt-0.5">
+                          {entry.description}
+                        </p>
+                      )}
+                    </div>
+                    {(isAdmin || entry.user_id === currentUser?.id) && (
+                      <button
+                        type="button"
+                        onClick={() => deleteTimeEntryMutation.mutate(entry.id)}
+                        disabled={deleteTimeEntryMutation.isPending}
+                        className="p-1 text-text-muted hover:text-red-600 dark:hover:text-red-400 rounded hover:bg-red-500/10 transition-colors shrink-0"
+                        title="Remove time entry"
+                        aria-label="Remove time entry"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           <hr className="border-border" />
@@ -560,11 +621,16 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
           {/* File Attachments */}
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-text-secondary uppercase tracking-wider">
+              <span className="text-[11px] font-semibold text-text-muted uppercase tracking-wider tabular-nums">
                 Attachments ({attachments.length})
               </span>
-              <label className="text-xs text-copper-700 hover:text-copper-800 cursor-pointer font-medium">
-                + Upload
+              <label className="inline-flex items-center gap-1 text-xs text-copper-700 hover:text-copper-800 cursor-pointer font-medium transition-colors">
+                {isUploading ? (
+                  <Spinner size="sm" />
+                ) : (
+                  <Upload className="w-3 h-3" />
+                )}
+                <span>{isUploading ? 'Uploading...' : 'Upload'}</span>
                 <input
                   type="file"
                   className="hidden"
@@ -574,35 +640,43 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
               </label>
             </div>
 
-            {attachments.length === 0 ? (
-              <p className="text-text-muted italic text-[11px]">No attachments uploaded.</p>
+            {isLoadingAttachments ? (
+              <div className="py-2 flex justify-center">
+                <Spinner size="sm" />
+              </div>
+            ) : attachments.length === 0 ? (
+              <p className="text-text-muted text-[11px]">No attachments uploaded.</p>
             ) : (
               <div className="flex flex-col gap-1.5">
                 {attachments.map((att) => (
                   <div
                     key={att.id}
-                    className="p-2 bg-white border border-border rounded flex items-center justify-between gap-2 text-xs"
+                    className="p-2.5 bg-surface border border-border rounded-lg flex items-center justify-between gap-2 text-xs hover:border-border-strong transition-colors"
                   >
                     <div className="min-w-0">
                       <p className="font-medium text-text-primary truncate max-w-[160px]">
                         {att.filename}
                       </p>
-                      <p className="text-[10px] text-text-muted">
+                      <p className="text-[10px] text-text-muted font-mono tabular-nums">
                         {formatFileSize(att.file_size)}
                       </p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button
+                        type="button"
                         onClick={() => api.attachments.downloadAttachment(att.id, att.filename)}
-                        className="p-1 text-text-muted hover:text-copper-700"
+                        className="p-1 text-text-muted hover:text-copper-700 rounded hover:bg-surface-hover transition-colors"
                         title="Download"
+                        aria-label={`Download ${att.filename}`}
                       >
                         <Download className="w-3.5 h-3.5" />
                       </button>
                       <button
+                        type="button"
                         onClick={() => deleteAttachmentMutation.mutate(att.id)}
-                        className="p-1 text-text-muted hover:text-red-600"
+                        className="p-1 text-text-muted hover:text-red-600 dark:hover:text-red-400 rounded hover:bg-red-500/10 transition-colors"
                         title="Delete"
+                        aria-label={`Delete ${att.filename}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -627,25 +701,29 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
                 Cancel
               </Button>
               <Button
-                variant="primary"
+                variant="danger"
                 size="sm"
-                className="bg-red-600 hover:bg-red-700"
                 isLoading={delayInquiryMutation.isPending}
                 onClick={() => delayInquiryMutation.mutate(delayMessage)}
               >
-                Dispatch Delay Inquiry Email
+                Dispatch Inquiry Email
               </Button>
             </>
           }
         >
           <div className="flex flex-col gap-4 text-xs">
-            <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-900 leading-relaxed">
-              This will send an urgent inquiry email to <strong>{task.assignee?.full_name} ({task.assignee?.email})</strong> with Project Managers in CC, requesting an immediate status report on schedule delay and roadblocks.
+            <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-red-700 dark:text-red-300 leading-relaxed">
+              This will send an urgent inquiry email to{' '}
+              <strong>
+                {task.assignee?.full_name} ({task.assignee?.email})
+              </strong>{' '}
+              with Project Managers in CC, requesting an immediate status report on schedule delay
+              and roadblocks.
             </div>
 
             <div>
-              <label className="font-semibold text-text-secondary block mb-1">
-                Custom Inquiry Note / Specific Roadblock Question (Optional):
+              <label className="font-semibold text-text-secondary block mb-1.5">
+                Custom Inquiry Note / Specific Roadblock Question (Optional)
               </label>
               <Textarea
                 placeholder="e.g. Please clarify why the firmware bench testing was delayed past target freeze date..."
@@ -657,6 +735,7 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
           </div>
         </Modal>
       )}
+
       {/* Delete Task Confirmation Modal */}
       {isDeleteModalOpen && (
         <Modal
@@ -685,15 +764,16 @@ export const TaskDetail: React.FC<TaskDetailProps> = ({ taskId, onEdit, onClose 
           }
         >
           <div className="flex flex-col gap-2">
-            <p className="text-xs text-slate-700">
+            <p className="text-xs text-text-secondary">
               Are you sure you want to permanently delete task{' '}
-              <strong className="text-slate-900 font-mono">
-                #ENG-{task.task_number ? task.task_number.toString().padStart(3, '0') : ''}
+              <strong className="text-text-primary font-mono tabular-nums">
+                ENG-{taskCode}
               </strong>{' '}
-              - <strong>{task.title}</strong>?
+              — <strong className="text-text-primary">{task.title}</strong>?
             </p>
-            <p className="text-[11px] text-red-600 font-medium">
-              This action is restricted to administrators and will permanently remove this task from all sprint boards, project metrics, and timesheets.
+            <p className="text-[11px] text-red-600 dark:text-red-400 font-medium">
+              This action is restricted to administrators and will permanently remove this task from
+              all sprint boards, project metrics, and timesheets.
             </p>
           </div>
         </Modal>

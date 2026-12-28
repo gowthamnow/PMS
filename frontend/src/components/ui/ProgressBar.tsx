@@ -20,37 +20,47 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   variant = 'copper',
   className,
 }) => {
-  const percentage = Math.min(100, Math.max(0, Math.round((value / max) * 100)));
+  const safeMax = max > 0 ? max : 100;
+  const percentage = Math.min(100, Math.max(0, Math.round((value / safeMax) * 100)));
 
   const sizeClasses = {
     sm: 'h-1.5',
     md: 'h-2',
-    lg: 'h-3',
+    lg: 'h-2.5',
   };
 
   const variantClasses = {
     copper: 'bg-copper-600',
-    blue: 'bg-blue-600',
-    green: 'bg-green-600',
-    amber: 'bg-amber-600',
+    blue: 'bg-blue-600 dark:bg-blue-500',
+    green: 'bg-emerald-600 dark:bg-emerald-500',
+    amber: 'bg-amber-600 dark:bg-amber-500',
   };
 
   return (
-    <div className={cn('w-full flex flex-col gap-1', className)}>
+    <div className={cn('w-full flex flex-col gap-1.5', className)}>
       {(label || showPercentage) && (
         <div className="flex items-center justify-between text-xs text-text-secondary">
           {label && <span className="font-medium text-text-primary">{label}</span>}
-          {showPercentage && <span className="font-mono text-text-muted">{percentage}%</span>}
+          {showPercentage && (
+            <span className="font-mono text-[11px] font-medium text-text-muted tabular-nums">
+              {percentage}%
+            </span>
+          )}
         </div>
       )}
-      <div className={cn('w-full bg-slate-100 rounded-full overflow-hidden border border-slate-200/60', sizeClasses[size])}>
+      <div
+        className={cn(
+          'w-full bg-surface-subtle rounded-full overflow-hidden border border-border',
+          sizeClasses[size]
+        )}
+      >
         <div
           className={cn('h-full transition-all duration-300 rounded-full', variantClasses[variant])}
           style={{ width: `${percentage}%` }}
           role="progressbar"
           aria-valuenow={value}
           aria-valuemin={0}
-          aria-valuemax={max}
+          aria-valuemax={safeMax}
         />
       </div>
     </div>

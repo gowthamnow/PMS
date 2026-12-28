@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
@@ -18,13 +18,8 @@ import {
   Cpu,
   LayoutGrid,
   Sunset,
-  Mail,
   Send,
-  HelpCircle,
-  Clock,
-  ShieldCheck,
   CheckCircle2,
-  Server,
 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -52,11 +47,11 @@ type ProfileFormData = z.infer<typeof profileSchema>;
 type PasswordFormData = z.infer<typeof passwordSchema>;
 
 const ACCENT_COLORS = [
-  { id: 'copper', name: 'Amber Copper', bg: 'bg-amber-600', ring: 'ring-amber-500', hex: '#D97706' },
-  { id: 'emerald', name: 'Emerald PCB', bg: 'bg-emerald-600', ring: 'ring-emerald-500', hex: '#059669' },
-  { id: 'blue', name: 'Firmware Blue', bg: 'bg-blue-600', ring: 'ring-blue-500', hex: '#2563EB' },
-  { id: 'violet', name: 'Digital Violet', bg: 'bg-violet-600', ring: 'ring-violet-500', hex: '#7C3AED' },
-  { id: 'rose', name: 'Telemetry Rose', bg: 'bg-rose-600', ring: 'ring-rose-500', hex: '#E11D48' },
+  { id: 'copper', name: 'Amber Copper', swatch: 'bg-amber-600' },
+  { id: 'emerald', name: 'Emerald PCB', swatch: 'bg-emerald-600' },
+  { id: 'blue', name: 'Firmware Blue', swatch: 'bg-blue-600' },
+  { id: 'violet', name: 'Digital Violet', swatch: 'bg-violet-600' },
+  { id: 'rose', name: 'Telemetry Rose', swatch: 'bg-rose-600' },
 ];
 
 export const SettingsPage: React.FC = () => {
@@ -101,7 +96,9 @@ export const SettingsPage: React.FC = () => {
     setCardStyle(style);
     localStorage.setItem('pms_card_style', style);
     window.dispatchEvent(new Event('pms_style_change'));
-    toast.success(`Project card presentation set to ${style === '3d' ? '3D Square Box' : 'Modern Flat'}`);
+    toast.success(
+      `Project card presentation set to ${style === '3d' ? 'Elevation Cards' : 'Minimalist Flat'}`
+    );
   };
 
   const handleSendTestEmail = async () => {
@@ -109,7 +106,7 @@ export const SettingsPage: React.FC = () => {
     try {
       await api.tasks.triggerMorningReminder(true);
       toast.success(`Test email dispatched to ${user?.email || 'your account'}`);
-    } catch (err: any) {
+    } catch {
       toast.error('Failed to send test email');
     } finally {
       setIsTestingEmail(false);
@@ -124,7 +121,7 @@ export const SettingsPage: React.FC = () => {
     try {
       const res = await api.users.uploadAvatar(file);
       await refreshUser();
-      toast.success(res.message || 'Profile picture updated successfully!');
+      toast.success(res.message || 'Profile picture updated successfully');
     } catch (err: any) {
       toast.error(err.response?.data?.detail || 'Failed to upload photo');
     } finally {
@@ -136,6 +133,7 @@ export const SettingsPage: React.FC = () => {
   const {
     register: registerProfile,
     handleSubmit: handleSubmitProfile,
+    reset: resetProfileForm,
     formState: { errors: profileErrors, isSubmitting: isSubmittingProfile },
   } = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
@@ -144,6 +142,15 @@ export const SettingsPage: React.FC = () => {
       email: user?.email || '',
     },
   });
+
+  useEffect(() => {
+    if (user) {
+      resetProfileForm({
+        full_name: user.full_name || '',
+        email: user.email || '',
+      });
+    }
+  }, [user, resetProfileForm]);
 
   // Password Form
   const {
@@ -185,7 +192,7 @@ export const SettingsPage: React.FC = () => {
     setIsTriggeringMorning(true);
     try {
       const res = await api.tasks.triggerMorningReminder(true);
-      toast.success(`Morning reminder broadcasted to ${res.reminders_sent || 0} active engineer(s)!`);
+      toast.success(`Morning reminder sent to ${res.reminders_sent || 0} active engineer(s)`);
     } catch (err: any) {
       toast.error(err.response?.data?.detail || 'Failed to trigger morning broadcast');
     } finally {
@@ -197,7 +204,9 @@ export const SettingsPage: React.FC = () => {
     setIsTriggeringEvening(true);
     try {
       const res = await api.tasks.triggerEveningReminder();
-      toast.success(`Evening wrap-up dispatched to ${res.reminders_sent || 0} engineer(s) with PMs in CC!`);
+      toast.success(
+        `Evening wrap-up dispatched to ${res.reminders_sent || 0} engineer(s) with PMs in CC`
+      );
     } catch (err: any) {
       toast.error(err.response?.data?.detail || 'Failed to trigger evening broadcast');
     } finally {
@@ -207,22 +216,24 @@ export const SettingsPage: React.FC = () => {
 
   const tabs: TabItem[] = [
     { id: 'appearance', label: 'Appearance & Themes', icon: <Palette className="w-4 h-4" /> },
-    { id: 'profile', label: 'Profile Picture & Details', icon: <User className="w-4 h-4" /> },
+    { id: 'profile', label: 'Profile & Avatar', icon: <User className="w-4 h-4" /> },
     { id: 'password', label: 'Security & Password', icon: <Key className="w-4 h-4" /> },
     ...(isAdmin
-      ? [{ id: 'automation', label: 'Email Automation & Cadence', icon: <Bell className="w-4 h-4" /> }]
+      ? [{ id: 'automation', label: 'Email Automation', icon: <Bell className="w-4 h-4" /> }]
       : []),
   ];
 
   return (
     <div className="flex flex-col gap-6 max-w-4xl mx-auto">
       {/* Header */}
-      <div className="pb-2 border-b border-border">
-        <h1 className="text-xl font-bold text-text-primary tracking-tight">System &amp; Workspace Settings</h1>
+      <div className="pb-3 border-b border-border">
+        <h1 className="text-xl font-semibold text-text-primary tracking-tight">
+          System &amp; Workspace Settings
+        </h1>
         <p className="text-xs text-text-secondary mt-0.5">
           {isAdmin
             ? 'Customize themes, profile photos, passwords, email automation schedules, and delay notifications.'
-            : 'Customize themes, profile photos, and account security passwords.'}
+            : 'Customize themes, profile photos, and account security credentials.'}
         </p>
       </div>
 
@@ -232,162 +243,166 @@ export const SettingsPage: React.FC = () => {
         onChange={(tabId) => setSearchParams({ tab: tabId })}
       />
 
-      {/* ======================================================== */}
-      {/* 1. APPEARANCE & THEMES TAB                               */}
-      {/* ======================================================== */}
+      {/* 1. APPEARANCE & THEMES */}
       {activeTab === 'appearance' && (
-        <div className="flex flex-col gap-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+        <div className="flex flex-col gap-6 bg-surface p-6 rounded-xl border border-border shadow-card">
           {/* Light / Dark Mode */}
           <div>
-            <h3 className="font-bold text-sm text-text-primary mb-1">Color Theme Mode</h3>
-            <p className="text-xs text-text-muted mb-4">
-              Choose between high-clarity technical light mode or eye-saving dark mode.
+            <h3 className="font-semibold text-sm text-text-primary mb-1">Color Theme Mode</h3>
+            <p className="text-xs text-text-secondary mb-4">
+              Choose between high-clarity technical light mode or obsidian dark mode.
             </p>
-            <div className="grid grid-cols-2 gap-4 max-w-md">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
               <button
                 type="button"
                 onClick={() => handleApplyTheme('light')}
-                className={`p-4 rounded-xl border-2 flex items-center justify-between text-left transition-all ${
+                className={`p-4 rounded-xl border flex items-center justify-between text-left transition-all ${
                   themeMode === 'light'
-                    ? 'border-amber-500 bg-amber-50/40 text-text-primary shadow-xs'
-                    : 'border-slate-200 hover:border-slate-300 text-text-secondary bg-white'
+                    ? 'border-copper-600 bg-copper-50 text-text-primary ring-2 ring-copper-500/20'
+                    : 'border-border hover:border-border-strong text-text-secondary bg-surface-subtle/40 hover:bg-surface-hover'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center text-amber-700">
-                    <Sun className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-lg bg-amber-100 dark:bg-amber-950/60 border border-amber-200/70 dark:border-amber-800/50 flex items-center justify-center text-amber-700 dark:text-amber-400">
+                    <Sun className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="font-bold text-xs block">Warm White (Light)</span>
+                    <span className="font-semibold text-xs text-text-primary block">
+                      Light Mode
+                    </span>
                     <span className="text-[11px] text-text-muted">Engineering Slate</span>
                   </div>
                 </div>
-                {themeMode === 'light' && <Check className="w-4 h-4 text-amber-600" />}
+                {themeMode === 'light' && <Check className="w-4 h-4 text-copper-600" />}
               </button>
 
               <button
                 type="button"
                 onClick={() => handleApplyTheme('dark')}
-                className={`p-4 rounded-xl border-2 flex items-center justify-between text-left transition-all ${
+                className={`p-4 rounded-xl border flex items-center justify-between text-left transition-all ${
                   themeMode === 'dark'
-                    ? 'border-amber-500 bg-slate-900 text-white shadow-xs'
-                    : 'border-slate-200 hover:border-slate-300 text-text-secondary bg-slate-900/10'
+                    ? 'border-copper-600 bg-copper-50 text-text-primary ring-2 ring-copper-500/20'
+                    : 'border-border hover:border-border-strong text-text-secondary bg-surface-subtle/40 hover:bg-surface-hover'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center text-amber-400">
-                    <Moon className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-amber-400">
+                    <Moon className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="font-bold text-xs block">Obsidian (Dark)</span>
-                    <span className="text-[11px] text-text-muted">Navy Charcoal</span>
+                    <span className="font-semibold text-xs text-text-primary block">
+                      Dark Mode
+                    </span>
+                    <span className="text-[11px] text-text-muted">Obsidian Graphite</span>
                   </div>
                 </div>
-                {themeMode === 'dark' && <Check className="w-4 h-4 text-amber-400" />}
+                {themeMode === 'dark' && <Check className="w-4 h-4 text-copper-600" />}
               </button>
             </div>
           </div>
 
-          <hr className="border-slate-100" />
+          <hr className="border-border" />
 
           {/* Accent Color Palette */}
           <div>
-            <h3 className="font-bold text-sm text-text-primary mb-1">Brand &amp; Accent Color</h3>
-            <p className="text-xs text-text-muted mb-4">
-              Select the primary accent color used for badges, buttons, and visual highlights.
+            <h3 className="font-semibold text-sm text-text-primary mb-1">Brand &amp; Accent Color</h3>
+            <p className="text-xs text-text-secondary mb-4">
+              Select the primary accent color used for badges, buttons, and active indicators.
             </p>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               {ACCENT_COLORS.map((c) => (
                 <button
                   key={c.id}
                   type="button"
                   onClick={() => handleApplyAccent(c.id)}
-                  className={`flex items-center gap-2.5 px-3.5 py-2 rounded-xl border transition-all text-xs font-semibold ${
+                  className={`flex items-center gap-2.5 px-3.5 py-2 rounded-lg border transition-all text-xs font-medium ${
                     accentColor === c.id
-                      ? 'border-slate-900 bg-slate-50 text-text-primary shadow-xs ring-2 ring-slate-900/10'
-                      : 'border-slate-200 hover:border-slate-300 text-text-secondary bg-white'
+                      ? 'border-copper-600 bg-copper-50 text-text-primary ring-2 ring-copper-500/20'
+                      : 'border-border hover:border-border-strong text-text-secondary bg-surface hover:bg-surface-hover'
                   }`}
                 >
-                  <span className={`w-3.5 h-3.5 rounded-full ${c.bg}`} />
+                  <span className={`w-3 h-3 rounded-full ${c.swatch}`} />
                   <span>{c.name}</span>
-                  {accentColor === c.id && <Check className="w-3.5 h-3.5 text-text-primary" />}
+                  {accentColor === c.id && <Check className="w-3.5 h-3.5 text-copper-600" />}
                 </button>
               ))}
             </div>
           </div>
 
-          <hr className="border-slate-100" />
+          <hr className="border-border" />
 
-          {/* Project Box Presentation Customizer */}
+          {/* Project Card Visuals */}
           <div>
-            <h3 className="font-bold text-sm text-text-primary mb-1">Project Deck Card Visuals</h3>
-            <p className="text-xs text-text-muted mb-4">
+            <h3 className="font-semibold text-sm text-text-primary mb-1">Project Card Presentation</h3>
+            <p className="text-xs text-text-secondary mb-4">
               Customize how project cards appear on the Projects page.
             </p>
-            <div className="grid grid-cols-2 gap-4 max-w-md">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
               <button
                 type="button"
                 onClick={() => handleApplyCardStyle('3d')}
-                className={`p-4 rounded-xl border-2 flex items-center justify-between text-left transition-all ${
+                className={`p-4 rounded-xl border flex items-center justify-between text-left transition-all ${
                   cardStyle === '3d'
-                    ? 'border-amber-500 bg-amber-50/40 text-text-primary shadow-sm'
-                    : 'border-slate-200 hover:border-slate-300 text-text-secondary bg-white'
+                    ? 'border-copper-600 bg-copper-50 text-text-primary ring-2 ring-copper-500/20'
+                    : 'border-border hover:border-border-strong text-text-secondary bg-surface-subtle/40 hover:bg-surface-hover'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center text-amber-700">
-                    <LayoutGrid className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-lg bg-copper-50 border border-copper-200/60 dark:border-copper-500/30 flex items-center justify-center text-copper-700">
+                    <LayoutGrid className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="font-bold text-xs block">Elevation Cards</span>
-                    <span className="text-[11px] text-text-muted">Top Status Accent Line</span>
+                    <span className="font-semibold text-xs text-text-primary block">
+                      Elevation Cards
+                    </span>
+                    <span className="text-[11px] text-text-muted">Top Status Accent</span>
                   </div>
                 </div>
-                {cardStyle === '3d' && <Check className="w-4 h-4 text-amber-600" />}
+                {cardStyle === '3d' && <Check className="w-4 h-4 text-copper-600" />}
               </button>
 
               <button
                 type="button"
                 onClick={() => handleApplyCardStyle('flat')}
-                className={`p-4 rounded-xl border-2 flex items-center justify-between text-left transition-all ${
+                className={`p-4 rounded-xl border flex items-center justify-between text-left transition-all ${
                   cardStyle === 'flat'
-                    ? 'border-amber-500 bg-amber-50/40 text-text-primary shadow-sm'
-                    : 'border-slate-200 hover:border-slate-300 text-text-secondary bg-white'
+                    ? 'border-copper-600 bg-copper-50 text-text-primary ring-2 ring-copper-500/20'
+                    : 'border-border hover:border-border-strong text-text-secondary bg-surface-subtle/40 hover:bg-surface-hover'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center text-slate-700">
-                    <Cpu className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-lg bg-surface-subtle border border-border flex items-center justify-center text-text-secondary">
+                    <Cpu className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="font-bold text-xs block">Minimalist Flat</span>
+                    <span className="font-semibold text-xs text-text-primary block">
+                      Minimalist Flat
+                    </span>
                     <span className="text-[11px] text-text-muted">Clean Border Only</span>
                   </div>
                 </div>
-                {cardStyle === 'flat' && <Check className="w-4 h-4 text-amber-600" />}
+                {cardStyle === 'flat' && <Check className="w-4 h-4 text-copper-600" />}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* 2. PROFILE & AVATAR PICTURE TAB                          */}
-      {/* ======================================================== */}
+      {/* 2. PROFILE & AVATAR */}
       {activeTab === 'profile' && (
-        <div className="flex flex-col gap-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+        <div className="flex flex-col gap-6 bg-surface p-6 rounded-xl border border-border shadow-card">
           {/* Avatar Photo Section */}
           <div>
-            <h3 className="font-bold text-sm text-text-primary mb-1">Profile Picture</h3>
-            <p className="text-xs text-text-muted mb-4">
-              Upload a real profile picture (JPG, PNG, WEBP) to be displayed across the workspace and comments.
+            <h3 className="font-semibold text-sm text-text-primary mb-1">Profile Picture</h3>
+            <p className="text-xs text-text-secondary mb-4">
+              Upload a profile picture (JPG, PNG, WEBP) displayed across the workspace and comments.
             </p>
-            <div className="flex items-center gap-5">
+            <div className="flex flex-wrap items-center gap-5">
               <Avatar
                 name={user?.full_name || user?.username || 'User'}
                 src={user?.avatar_url}
                 size="xl"
-                className="w-16 h-16 text-lg border-2 border-amber-500/50 shadow-sm"
+                className="w-16 h-16 text-lg border-2 border-copper-600/40 shadow-subtle"
               />
 
               <div className="flex flex-col gap-2">
@@ -412,28 +427,24 @@ export const SettingsPage: React.FC = () => {
             </div>
           </div>
 
-          <hr className="border-slate-100" />
+          <hr className="border-border" />
 
           {/* Profile Details Form */}
           <form onSubmit={handleSubmitProfile(onProfileSubmit)} className="flex flex-col gap-4 max-w-md">
-            <div>
-              <label className="text-xs font-semibold text-text-secondary block mb-1">Full Name</label>
-              <Input
-                {...registerProfile('full_name')}
-                error={profileErrors.full_name?.message}
-                placeholder="Gowtham Thangaraj"
-              />
-            </div>
+            <Input
+              label="Full Name"
+              {...registerProfile('full_name')}
+              error={profileErrors.full_name?.message}
+              placeholder="e.g. Alex Engineer"
+            />
 
-            <div>
-              <label className="text-xs font-semibold text-text-secondary block mb-1">Email Address</label>
-              <Input
-                {...registerProfile('email')}
-                type="email"
-                error={profileErrors.email?.message}
-                placeholder="gowthamthangaraj18@gmail.com"
-              />
-            </div>
+            <Input
+              label="Email Address"
+              type="email"
+              {...registerProfile('email')}
+              error={profileErrors.email?.message}
+              placeholder="engineer@company.com"
+            />
 
             <div className="pt-2">
               <Button type="submit" variant="primary" size="sm" isLoading={isSubmittingProfile}>
@@ -444,45 +455,37 @@ export const SettingsPage: React.FC = () => {
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* 3. SECURITY & PASSWORD TAB                               */}
-      {/* ======================================================== */}
+      {/* 3. SECURITY & PASSWORD */}
       {activeTab === 'password' && (
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-          <h3 className="font-bold text-sm text-text-primary mb-1">Update Password</h3>
-          <p className="text-xs text-text-muted mb-4">
+        <div className="bg-surface p-6 rounded-xl border border-border shadow-card">
+          <h3 className="font-semibold text-sm text-text-primary mb-1">Update Password</h3>
+          <p className="text-xs text-text-secondary mb-5">
             Ensure your account is protected with a strong password (minimum 8 characters).
           </p>
           <form onSubmit={handleSubmitPassword(onPasswordSubmit)} className="flex flex-col gap-4 max-w-md">
-            <div>
-              <label className="text-xs font-semibold text-text-secondary block mb-1">Current Password</label>
-              <Input
-                {...registerPassword('old_password')}
-                type="password"
-                placeholder="••••••••••••"
-                error={passwordErrors.old_password?.message}
-              />
-            </div>
+            <Input
+              label="Current Password"
+              {...registerPassword('old_password')}
+              type="password"
+              placeholder="Enter current password"
+              error={passwordErrors.old_password?.message}
+            />
 
-            <div>
-              <label className="text-xs font-semibold text-text-secondary block mb-1">New Password</label>
-              <Input
-                {...registerPassword('new_password')}
-                type="password"
-                placeholder="••••••••••••"
-                error={passwordErrors.new_password?.message}
-              />
-            </div>
+            <Input
+              label="New Password"
+              {...registerPassword('new_password')}
+              type="password"
+              placeholder="Minimum 8 characters"
+              error={passwordErrors.new_password?.message}
+            />
 
-            <div>
-              <label className="text-xs font-semibold text-text-secondary block mb-1">Confirm New Password</label>
-              <Input
-                {...registerPassword('confirm_password')}
-                type="password"
-                placeholder="••••••••••••"
-                error={passwordErrors.confirm_password?.message}
-              />
-            </div>
+            <Input
+              label="Confirm New Password"
+              {...registerPassword('confirm_password')}
+              type="password"
+              placeholder="Re-enter new password"
+              error={passwordErrors.confirm_password?.message}
+            />
 
             <div className="pt-2">
               <Button type="submit" variant="primary" size="sm" isLoading={isSubmittingPassword}>
@@ -493,87 +496,98 @@ export const SettingsPage: React.FC = () => {
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* 4. EMAIL AUTOMATION & CADENCE SCHEDULE TAB (ADMIN ONLY)   */}
-      {/* ======================================================== */}
+      {/* 4. EMAIL AUTOMATION (ADMIN ONLY) */}
       {isAdmin && activeTab === 'automation' && (
-        <div className="flex flex-col gap-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+        <div className="flex flex-col gap-6 bg-surface p-6 rounded-xl border border-border shadow-card">
           <div>
-            <h3 className="font-bold text-sm text-text-primary mb-1">Automated Engineering Email Cadence</h3>
-            <p className="text-xs text-text-muted">
-              Engineering PMS includes a built-in background scheduler that runs Monday through Friday to keep engineering deliverables on track.
+            <h3 className="font-semibold text-sm text-text-primary mb-1">
+              Automated Engineering Email Cadence
+            </h3>
+            <p className="text-xs text-text-secondary">
+              Background scheduler runs Monday through Friday to keep engineering deliverables on track.
             </p>
           </div>
 
           {/* Schedule Highlights */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/50 flex flex-col justify-between gap-3">
+            <div className="p-4 rounded-xl border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/50 dark:bg-amber-950/20 flex flex-col justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <Sun className="w-4 h-4 text-amber-600" />
-                  <h4 className="font-bold text-xs text-amber-900">Morning Login &amp; Day Plan (8:30 – 9:30 AM)</h4>
+                  <Sun className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <h4 className="font-semibold text-xs text-text-primary">
+                    Morning Day Plan (8:30 – 9:30 AM)
+                  </h4>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Sends an automated morning email to active engineers listing their top pending tasks, prompt to set their Day Plan, and check roadblocks.
+                <p className="text-xs text-text-secondary leading-relaxed">
+                  Sends an automated morning summary to active engineers listing top pending tasks and prompting roadblock checks.
                 </p>
               </div>
               <Button
                 variant="secondary"
                 size="sm"
-                leftIcon={<Send className="w-3.5 h-3.5 text-amber-600" />}
+                leftIcon={<Send className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />}
                 isLoading={isTriggeringMorning}
                 onClick={handleTriggerMorning}
               >
-                Trigger Morning Broadcast Now
+                Trigger Morning Broadcast
               </Button>
             </div>
 
-            <div className="p-4 rounded-xl border border-orange-200 bg-orange-50/50 flex flex-col justify-between gap-3">
+            <div className="p-4 rounded-xl border border-orange-200/80 dark:border-orange-800/50 bg-orange-50/50 dark:bg-orange-950/20 flex flex-col justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <Sunset className="w-4 h-4 text-orange-600" />
-                  <h4 className="font-bold text-xs text-orange-900">Evening Push &amp; PM Escalation (4:00 – 5:30 PM)</h4>
+                  <Sunset className="w-4 h-4 text-orange-600 dark:text-orange-400 shrink-0" />
+                  <h4 className="font-semibold text-xs text-text-primary">
+                    Evening Push &amp; Escalation (4:00 – 5:30 PM)
+                  </h4>
                 </div>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  Reminds engineers to push Git code and log bench progress. Escalates incomplete tasks with zero daily activity to Project Managers in CC.
+                <p className="text-xs text-text-secondary leading-relaxed">
+                  Reminds engineers to push Git commits and log progress. Escalates inactive overdue tasks to Project Managers in CC.
                 </p>
               </div>
               <Button
                 variant="secondary"
                 size="sm"
-                leftIcon={<Send className="w-3.5 h-3.5 text-orange-600" />}
+                leftIcon={<Send className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />}
                 isLoading={isTriggeringEvening}
                 onClick={handleTriggerEvening}
               >
-                Trigger Evening Broadcast Now
+                Trigger Evening Broadcast
               </Button>
             </div>
           </div>
 
-          <hr className="border-slate-100" />
+          <hr className="border-border" />
 
-          {/* Live Gmail SMTP Active Status Card */}
-          <div className="p-5 rounded-xl border border-emerald-300 bg-emerald-50/70 shadow-xs">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2 text-emerald-950">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                <h4 className="font-bold text-sm">
-                  Live Gmail SMTP Active &amp; Verified
-                </h4>
+          {/* SMTP Status Card */}
+          <div className="p-5 rounded-xl border border-emerald-200 dark:border-emerald-800/50 bg-emerald-50/50 dark:bg-emerald-950/20">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2 text-text-primary">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <h4 className="font-semibold text-sm">Outbound SMTP Delivery</h4>
               </div>
-              <span className="text-[10px] font-mono uppercase tracking-wider font-semibold px-2 py-0.5 rounded bg-emerald-200/80 text-emerald-800">
+              <span className="text-[10px] font-mono uppercase tracking-wider font-semibold px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/50">
                 Production Active
               </span>
             </div>
-            <p className="text-xs text-slate-700 leading-relaxed mb-3">
-              Automated notifications and morning/evening task summaries are delivering in real-time from <strong>gowthamthangaraj18@gmail.com</strong> via Google SMTP TLS (Port 587).
+            <p className="text-xs text-text-secondary leading-relaxed mb-3">
+              Automated notifications and daily engineering summaries are routed through the server-configured SMTP relay using TLS encryption.
             </p>
 
-            <div className="bg-white p-3 rounded-lg border border-emerald-200 font-mono text-xs text-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div><span className="text-slate-500">Host:</span> smtp.gmail.com:587</div>
-              <div><span className="text-slate-500">Sender:</span> gowthamthangaraj18@gmail.com</div>
-              <div><span className="text-slate-500">Encryption:</span> TLS Enabled</div>
-              <div><span className="text-slate-500">Status:</span> Connected &amp; Delivering</div>
+            <div className="bg-surface p-3 rounded-lg border border-border font-mono text-xs text-text-primary grid grid-cols-1 sm:grid-cols-2 gap-2 tabular-nums">
+              <div>
+                <span className="text-text-muted">Host:</span> smtp.gmail.com:587
+              </div>
+              <div>
+                <span className="text-text-muted">Encryption:</span> STARTTLS Enabled
+              </div>
+              <div>
+                <span className="text-text-muted">Recipient Check:</span>{' '}
+                {user?.email || 'Current Admin'}
+              </div>
+              <div>
+                <span className="text-text-muted">Status:</span> Configured &amp; Ready
+              </div>
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -584,7 +598,7 @@ export const SettingsPage: React.FC = () => {
                 isLoading={isTestingEmail}
                 onClick={handleSendTestEmail}
               >
-                Send Instant Test Email to Gowtham
+                Send Test Email
               </Button>
             </div>
           </div>

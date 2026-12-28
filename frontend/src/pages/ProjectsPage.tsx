@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
-import { Project, ProjectStatus, Priority } from '../types';
+import { Project } from '../types';
 import { Table, Column } from '../components/ui/Table';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
@@ -15,7 +15,19 @@ import { DatePicker } from '../components/ui/DatePicker';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { formatDate } from '../lib/utils';
-import { Plus, Search, FolderPlus, X, LayoutGrid, List, Trash2, AlertTriangle } from 'lucide-react';
+import {
+  Plus,
+  Search,
+  FolderPlus,
+  X,
+  LayoutGrid,
+  List,
+  Trash2,
+  AlertTriangle,
+  Building2,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { ProjectCard3D } from '../components/projects/ProjectCard3D';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -121,11 +133,11 @@ export const ProjectsPage: React.FC = () => {
       key: 'name',
       header: 'Project Name',
       render: (p) => (
-        <div className="flex flex-col">
-          <span className="font-semibold text-text-primary text-xs hover:text-copper-700">
+        <div className="flex flex-col min-w-0">
+          <span className="font-semibold text-text-primary text-xs hover:text-copper-700 transition-colors truncate">
             {p.name}
           </span>
-          <span className="text-[11px] text-text-muted truncate max-w-xs">
+          <span className="text-[11px] text-text-muted truncate max-w-xs mt-0.5">
             {p.description || 'No description'}
           </span>
         </div>
@@ -135,8 +147,15 @@ export const ProjectsPage: React.FC = () => {
       key: 'workspace',
       header: 'Workspace',
       render: (p) => (
-        <span className="text-xs text-text-secondary">
-          {p.workspace_name || '—'}
+        <span className="inline-flex items-center gap-1.5 text-xs text-text-secondary">
+          {p.workspace_name ? (
+            <>
+              <Building2 className="w-3.5 h-3.5 text-text-muted shrink-0" />
+              <span className="truncate max-w-[140px]">{p.workspace_name}</span>
+            </>
+          ) : (
+            <span className="text-text-muted">—</span>
+          )}
         </span>
       ),
     },
@@ -160,7 +179,7 @@ export const ProjectsPage: React.FC = () => {
         return (
           <div className="w-32 flex flex-col gap-1">
             <ProgressBar value={pct} size="sm" showPercentage={false} />
-            <span className="text-[10px] text-text-muted font-mono">
+            <span className="text-[10px] text-text-muted font-mono tabular-nums">
               {done}/{total} done ({pct}%)
             </span>
           </div>
@@ -171,8 +190,8 @@ export const ProjectsPage: React.FC = () => {
       key: 'members',
       header: 'Team',
       render: (p) => (
-        <span className="font-mono text-xs text-text-secondary">
-          {p.member_count || 1} members
+        <span className="font-mono text-xs text-text-secondary tabular-nums">
+          {p.member_count || 1} {p.member_count === 1 ? 'member' : 'members'}
         </span>
       ),
     },
@@ -180,24 +199,25 @@ export const ProjectsPage: React.FC = () => {
       key: 'dates',
       header: 'Target Date',
       render: (p) => (
-        <span className="text-xs text-text-secondary">
+        <span className="text-xs text-text-secondary tabular-nums whitespace-nowrap">
           {p.target_date ? formatDate(p.target_date, 'MMM d, yyyy') : '—'}
         </span>
       ),
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: '',
       render: (p) => (
-        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
           {isAdmin && (
             <button
               type="button"
               onClick={() => setProjectToDelete(p)}
-              className="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+              className="p-1.5 rounded-md text-text-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
               title="Delete Project"
+              aria-label={`Delete project ${p.name}`}
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
@@ -205,134 +225,153 @@ export const ProjectsPage: React.FC = () => {
     },
   ];
 
+  const projects = data?.items || [];
+  const totalPages = data?.pages || 1;
+  const totalCount = data?.total || 0;
+  const hasFilters = Boolean(search || statusFilter || workspaceFilter);
+
+  const resetFilters = () => {
+    setSearch('');
+    setStatusFilter('');
+    setWorkspaceFilter('');
+    setPage(1);
+  };
+
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 animate-fade-in">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-border">
-        <div>
-          <h1 className="text-xl font-bold text-text-primary tracking-tight">Engineering Projects</h1>
-          <p className="text-xs text-text-secondary mt-0.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-xl font-bold text-text-primary tracking-tight">
+              Engineering Projects
+            </h1>
+            {!isLoading && (
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold font-mono tabular-nums bg-surface-subtle text-text-secondary border border-border">
+                {totalCount}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-text-secondary mt-1">
             Manage hardware, firmware, PCB schematics, and software engineering initiatives.
           </p>
         </div>
-        {isAdmin && (
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<Plus className="w-4 h-4" />}
-            onClick={() => setIsCreateModalOpen(true)}
-          >
-            Create Project
-          </Button>
-        )}
+
+        <div className="flex items-center gap-2 shrink-0">
+          {!isAdmin && user?.workspace_name && (
+            <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-surface-subtle text-text-secondary text-xs border border-border">
+              <Building2 className="w-3.5 h-3.5 text-text-muted" />
+              <span className="font-medium text-text-primary">{user.workspace_name}</span>
+            </div>
+          )}
+          {isAdmin && (
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={() => setIsCreateModalOpen(true)}
+            >
+              Create Project
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 border border-border rounded-lg shadow-subtle">
-        <div className="flex items-center gap-3 flex-1 min-w-[220px]">
-          <div className="relative w-full max-w-sm">
-            <Search className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+      {/* Filter & View Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-surface p-3 border border-border rounded-lg shadow-subtle">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
+          <div className="relative flex-1 min-w-[200px] max-w-sm">
+            <Search className="w-3.5 h-3.5 text-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="Filter projects by title..."
+              placeholder="Search projects by title..."
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-border rounded-md text-text-primary focus:outline-none focus:ring-1 focus:ring-copper-500 focus:bg-white"
+              className="w-full pl-9 pr-3 py-1.5 text-xs bg-surface-subtle border border-border rounded-md text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-copper-500/20 focus:border-copper-600 focus:bg-surface transition-colors"
             />
           </div>
 
-          <div className="w-40">
-            <select
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-              className="w-full text-xs bg-white border border-border rounded-md px-2.5 py-1.5 text-text-secondary focus:outline-none focus:ring-1 focus:ring-copper-500 cursor-pointer"
-            >
-              <option value="">All Statuses</option>
-              <option value="PLANNING">Planning</option>
-              <option value="ACTIVE">Active</option>
-              <option value="ON_HOLD">On Hold</option>
-              <option value="COMPLETED">Completed</option>
-              <option value="ARCHIVED">Archived</option>
-            </select>
-          </div>
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
+            aria-label="Filter by status"
+            className="h-8 text-xs bg-surface border border-border rounded-md px-2.5 text-text-secondary hover:border-border-strong focus:outline-none focus:ring-2 focus:ring-copper-500/20 focus:border-copper-600 cursor-pointer transition-colors"
+          >
+            <option value="">All Statuses</option>
+            <option value="PLANNING">Planning</option>
+            <option value="ACTIVE">Active</option>
+            <option value="ON_HOLD">On Hold</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="ARCHIVED">Archived</option>
+          </select>
 
           {isAdmin && workspaces.length > 0 && (
-            <div className="w-48">
-              <select
-                value={workspaceFilter}
-                onChange={(e) => {
-                  setWorkspaceFilter(e.target.value);
-                  setPage(1);
-                }}
-                className="w-full text-xs bg-white border border-border rounded-md px-2.5 py-1.5 text-text-secondary focus:outline-none focus:ring-1 focus:ring-copper-500 cursor-pointer"
-              >
-                <option value="">All Workspaces</option>
-                {workspaces.map((ws) => (
-                  <option key={ws.id} value={ws.id}>
-                    🏢 {ws.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <select
+              value={workspaceFilter}
+              onChange={(e) => {
+                setWorkspaceFilter(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by workspace"
+              className="h-8 text-xs bg-surface border border-border rounded-md px-2.5 text-text-secondary hover:border-border-strong focus:outline-none focus:ring-2 focus:ring-copper-500/20 focus:border-copper-600 cursor-pointer transition-colors max-w-[190px]"
+            >
+              <option value="">All Workspaces</option>
+              {workspaces.map((ws) => (
+                <option key={ws.id} value={ws.id}>
+                  {ws.name}
+                </option>
+              ))}
+            </select>
           )}
 
-          {!isAdmin && user?.workspace_name && (
-            <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-100 text-slate-700 text-xs border border-slate-200">
-              <span className="text-slate-400">Workspace:</span>
-              <strong className="text-slate-900 font-semibold">{user.workspace_name}</strong>
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {(search || statusFilter || workspaceFilter) && (
+          {hasFilters && (
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => {
-                setSearch('');
-                setStatusFilter('');
-                setWorkspaceFilter('');
-              }}
-              className="text-text-muted hover:text-red-600 gap-1 text-xs"
+              onClick={resetFilters}
+              className="text-text-muted hover:text-red-600 dark:hover:text-red-400 gap-1 text-xs h-8 px-2"
             >
               <X className="w-3.5 h-3.5" />
               Reset
             </Button>
           )}
+        </div>
 
-          {/* Grid vs Table View Mode Switcher */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
+        {/* Grid vs Table View Switcher */}
+        <div className="flex items-center justify-end gap-2 shrink-0">
+          <div className="inline-flex items-center gap-0.5 bg-surface-subtle p-1 rounded-lg border border-border">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all ${
                 viewMode === 'grid'
-                  ? 'bg-white shadow-xs text-copper-700'
-                  : 'text-text-muted hover:text-text-primary'
+                  ? 'bg-surface shadow-subtle text-copper-700 border border-border/60'
+                  : 'text-text-muted hover:text-text-primary border border-transparent'
               }`}
               title="Cards Grid View"
+              aria-pressed={viewMode === 'grid'}
             >
-              <LayoutGrid className="w-4 h-4" />
+              <LayoutGrid className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Cards</span>
             </button>
             <button
               type="button"
               onClick={() => setViewMode('table')}
-              className={`p-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-all ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all ${
                 viewMode === 'table'
-                  ? 'bg-white shadow-xs text-copper-700'
-                  : 'text-text-muted hover:text-text-primary'
+                  ? 'bg-surface shadow-subtle text-copper-700 border border-border/60'
+                  : 'text-text-muted hover:text-text-primary border border-transparent'
               }`}
               title="Table List View"
+              aria-pressed={viewMode === 'table'}
             >
-              <List className="w-4 h-4" />
+              <List className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">List</span>
             </button>
           </div>
@@ -342,36 +381,93 @@ export const ProjectsPage: React.FC = () => {
       {/* Projects Display: Grid vs Table */}
       {viewMode === 'grid' ? (
         isLoading ? (
-          <div className="py-16 flex justify-center items-center">
-            <FolderPlus className="w-8 h-8 text-copper-500 animate-pulse" />
-          </div>
-        ) : (data?.items || []).length === 0 ? (
-          <EmptyState
-            heading="No engineering projects found"
-            description="No projects match your current filters. Check back or reset search."
-            icon={<FolderPlus className="w-10 h-10 text-slate-300" />}
-          />
-        ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {(data?.items || []).map((project) => (
-              <ProjectCard3D
-                key={project.id}
-                project={project}
-                onDelete={isAdmin ? (p) => setProjectToDelete(p) : undefined}
-              />
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="h-64 rounded-xl border border-border bg-surface p-5 flex flex-col justify-between animate-pulse"
+              >
+                <div className="space-y-3">
+                  <div className="h-24 rounded-lg bg-surface-subtle" />
+                  <div className="h-4 w-2/3 rounded bg-surface-subtle" />
+                  <div className="h-3 w-full rounded bg-surface-subtle" />
+                </div>
+                <div className="flex items-center justify-between pt-3 border-t border-border">
+                  <div className="h-3 w-20 rounded bg-surface-subtle" />
+                  <div className="h-3 w-16 rounded bg-surface-subtle" />
+                </div>
+              </div>
             ))}
           </div>
+        ) : projects.length === 0 ? (
+          <EmptyState
+            heading="No engineering projects found"
+            description={
+              hasFilters
+                ? 'No projects match your current filters. Try clearing your search or status filter.'
+                : 'Get started by initializing your first hardware, PCB, or firmware project.'
+            }
+            icon={<FolderPlus className="w-10 h-10 text-text-muted" />}
+            action={
+              hasFilters
+                ? { label: 'Reset Filters', onClick: resetFilters }
+                : isAdmin
+                ? { label: 'Create Project', onClick: () => setIsCreateModalOpen(true) }
+                : undefined
+            }
+          />
+        ) : (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {projects.map((project) => (
+                <ProjectCard3D
+                  key={project.id}
+                  project={project}
+                  onDelete={isAdmin ? (p) => setProjectToDelete(p) : undefined}
+                />
+              ))}
+            </div>
+
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between pt-3 border-t border-border text-xs text-text-secondary">
+                <span className="tabular-nums">
+                  Page <strong className="text-text-primary">{page}</strong> of{' '}
+                  <strong className="text-text-primary">{totalPages}</strong> ({totalCount} projects)
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={page <= 1}
+                    onClick={() => setPage((prev) => Math.max(1, prev - 1))}
+                    leftIcon={<ChevronLeft className="w-3.5 h-3.5" />}
+                  >
+                    Prev
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+                    rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
         )
       ) : (
         <Table
           columns={columns}
-          data={data?.items || []}
+          data={projects}
           isLoading={isLoading}
           emptyMessage="No engineering projects match the selected criteria."
-          emptyIcon={<FolderPlus className="w-8 h-8 text-slate-300" />}
+          emptyIcon={<FolderPlus className="w-8 h-8 text-text-muted" />}
           page={data?.page || 1}
-          totalPages={data?.pages || 1}
-          totalCount={data?.total || 0}
+          totalPages={totalPages}
+          totalCount={totalCount}
           onPageChange={(newPage) => setPage(newPage)}
           onRowClick={(p) => navigate(`/projects/${p.id}`)}
         />
@@ -425,7 +521,7 @@ export const ProjectsPage: React.FC = () => {
             </Select>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Select label="Status" error={errors.status?.message} {...register('status')}>
               <option value="PLANNING">Planning</option>
               <option value="ACTIVE">Active</option>
@@ -440,7 +536,7 @@ export const ProjectsPage: React.FC = () => {
             </Select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <DatePicker
               label="Start Date"
               error={errors.start_date?.message}
@@ -477,16 +573,20 @@ export const ProjectsPage: React.FC = () => {
           title="Delete Project"
         >
           <div className="flex flex-col gap-4">
-            <div className="flex items-start gap-3 p-3.5 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700">
-              <AlertTriangle className="w-5 h-5 shrink-0 text-red-600 mt-0.5" />
+            <div className="flex items-start gap-3 p-3.5 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 rounded-lg text-xs text-red-700 dark:text-red-300">
+              <AlertTriangle className="w-5 h-5 shrink-0 text-red-600 dark:text-red-400 mt-0.5" />
               <div>
-                <p className="font-semibold text-red-900">Are you sure you want to permanently delete this project?</p>
+                <p className="font-semibold text-red-900 dark:text-red-200">
+                  Are you sure you want to permanently delete this project?
+                </p>
                 <p className="mt-1 leading-relaxed">
-                  This action will permanently delete <strong>{projectToDelete?.name}</strong> along with all associated tasks, deliverables, time entries, and uploaded files. This cannot be undone.
+                  This action will permanently delete <strong>{projectToDelete?.name}</strong> along
+                  with all associated tasks, deliverables, time entries, and uploaded files. This
+                  cannot be undone.
                 </p>
               </div>
             </div>
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex items-center justify-end gap-2.5 pt-2">
               <Button
                 variant="secondary"
                 size="sm"

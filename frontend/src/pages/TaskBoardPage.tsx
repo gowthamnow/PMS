@@ -22,7 +22,8 @@ import { TaskModal, TaskFormData } from '../components/tasks/TaskModal';
 import { Button } from '../components/ui/Button';
 import { Spinner } from '../components/ui/Spinner';
 import { ErrorState } from '../components/ui/ErrorState';
-import { Plus, ListFilter, LayoutGrid, ArrowLeft } from 'lucide-react';
+import { cn } from '../lib/utils';
+import { Plus, ListFilter, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 interface KanbanColumnProps {
@@ -33,6 +34,14 @@ interface KanbanColumnProps {
   onTaskClick?: (task: Task) => void;
 }
 
+const DOT_COLORS: Record<TaskStatus, string> = {
+  TODO: 'bg-slate-400',
+  IN_PROGRESS: 'bg-blue-600',
+  IN_REVIEW: 'bg-violet-600',
+  BLOCKED: 'bg-red-600',
+  DONE: 'bg-green-600',
+};
+
 const KanbanColumn: React.FC<KanbanColumnProps> = ({
   id,
   title,
@@ -40,51 +49,50 @@ const KanbanColumn: React.FC<KanbanColumnProps> = ({
   onAddTask,
   onTaskClick,
 }) => {
-  const { setNodeRef } = useDroppable({ id });
-
-  const dotColors: Record<TaskStatus, string> = {
-    TODO: 'bg-slate-400',
-    IN_PROGRESS: 'bg-blue-600',
-    IN_REVIEW: 'bg-violet-600',
-    BLOCKED: 'bg-red-600',
-    DONE: 'bg-green-600',
-  };
+  const { setNodeRef, isOver } = useDroppable({ id });
 
   return (
     <div
       ref={setNodeRef}
-      className="flex flex-col w-72 shrink-0 bg-slate-100/70 border border-border rounded-lg max-h-[calc(100vh-230px)] flex-1 overflow-hidden"
+      className={cn(
+        'flex flex-col min-w-[272px] w-72 shrink-0 flex-1 bg-surface-subtle/70 border border-border rounded-xl max-h-[calc(100vh-236px)] overflow-hidden transition-colors',
+        isOver && 'border-copper-600/60 bg-copper-50/30'
+      )}
     >
       {/* Column Header */}
-      <div className="p-3 bg-white border-b border-border flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className={`w-2 h-2 rounded-full ${dotColors[id]}`} />
-          <h4 className="text-xs font-bold text-text-primary tracking-tight">{title}</h4>
-          <span className="font-mono text-[11px] text-text-muted bg-slate-100 px-1.5 py-0.2 rounded-full">
+      <div className="px-3.5 py-2.5 bg-surface border-b border-border flex items-center justify-between">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className={`w-2 h-2 rounded-full shrink-0 ${DOT_COLORS[id]}`} />
+          <h4 className="text-xs font-semibold text-text-primary tracking-tight truncate">
+            {title}
+          </h4>
+          <span className="font-mono tabular-nums text-[11px] text-text-muted bg-surface-subtle border border-border px-1.5 py-0.5 rounded-full leading-none">
             {tasks.length}
           </span>
         </div>
-        {id === 'TODO' && onAddTask && (
+        {onAddTask && (
           <button
+            type="button"
             onClick={onAddTask}
-            className="p-1 rounded text-text-muted hover:text-copper-700 hover:bg-copper-50 transition-colors"
-            title="Add task in To Do"
+            className="p-1 rounded-md text-text-muted hover:text-copper-700 hover:bg-copper-50 transition-colors"
+            title={`Add task in ${title}`}
+            aria-label={`Add task in ${title}`}
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5" />
           </button>
         )}
       </div>
 
-      {/* Task List (Sortable Area) */}
-      <div className="p-2.5 flex-1 overflow-y-auto flex flex-col gap-2.5">
+      {/* Task List */}
+      <div className="p-2.5 flex-1 overflow-y-auto flex flex-col gap-2">
         <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
           {tasks.map((task) => (
             <TaskCard key={task.id} task={task} onClick={onTaskClick} />
           ))}
         </SortableContext>
         {tasks.length === 0 && (
-          <div className="py-8 text-center text-xs text-text-muted italic border border-dashed border-slate-200 rounded">
-            Empty
+          <div className="py-8 text-center text-[11px] text-text-muted border border-dashed border-border-strong/60 rounded-lg">
+            No tasks
           </div>
         )}
       </div>
@@ -158,7 +166,6 @@ export const TaskBoardPage: React.FC = () => {
       await queryClient.cancelQueries({ queryKey: ['tasks'] });
       const previous = queryClient.getQueryData(['tasks', { project_id: projectId, ...filters }]);
 
-      // Optimistically update
       queryClient.setQueryData(
         ['tasks', { project_id: projectId, ...filters }],
         (old: any) => {
@@ -190,22 +197,20 @@ export const TaskBoardPage: React.FC = () => {
 
   // Task creation mutation
   const createTaskMutation = useMutation({
-    mutationFn: (data: TaskFormData) => api.tasks.createTask(data),
+    mutationFn: (payload: TaskFormData) => api.tasks.createTask(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       setIsTaskModalOpen(false);
       toast.success('Task added');
     },
+    onError: () => toast.error('Failed to create task'),
   });
 
   const allTasks: Task[] = tasksData?.items || [];
 
   const handleDragStart = (event: DragStartEvent) => {
-    const { active } = event;
-    const task = allTasks.find((t) => t.id === active.id);
-    if (task) {
-      setActiveTask(task);
-    }
+    const task = allTasks.find((t) => t.id === event.active.id);
+    if (task) setActiveTask(task);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -217,16 +222,13 @@ export const TaskBoardPage: React.FC = () => {
     const taskId = active.id as string;
     const overId = over.id as string;
 
-    // Check if dropped directly on a column or on another task card
     let targetStatus: TaskStatus | undefined;
 
     if (KANBAN_COLUMNS.includes(overId as TaskStatus)) {
       targetStatus = overId as TaskStatus;
     } else {
       const overTask = allTasks.find((t) => t.id === overId);
-      if (overTask) {
-        targetStatus = overTask.status;
-      }
+      if (overTask) targetStatus = overTask.status;
     }
 
     if (targetStatus) {
@@ -248,31 +250,32 @@ export const TaskBoardPage: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col gap-5 h-full">
+    <div className="flex flex-col gap-5 h-full animate-fade-in">
       {/* Header and Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
+        <div className="flex items-center gap-3 min-w-0">
           <Link
             to={`/projects/${projectId}`}
-            className="p-1.5 rounded hover:bg-slate-100 text-text-muted hover:text-text-primary transition-colors"
+            className="p-1.5 rounded-lg border border-border bg-surface hover:bg-surface-hover text-text-muted hover:text-text-primary transition-colors shrink-0"
             title="Back to Project Overview"
+            aria-label="Back to Project Overview"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-xs text-text-muted">Kanban Board /</span>
-              <h1 className="text-base font-bold text-text-primary tracking-tight">
+              <span className="text-xs text-text-muted shrink-0">Board /</span>
+              <h1 className="text-base font-semibold text-text-primary tracking-tight truncate">
                 {project?.name || 'Project'}
               </h1>
             </div>
-            <p className="text-[11px] text-text-secondary mt-0.5">
+            <p className="text-[11px] text-text-muted mt-0.5">
               Drag tasks across workflow stages to update status
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Link to={`/projects/${projectId}?tab=tasks`}>
             <Button
               variant="secondary"
@@ -305,7 +308,7 @@ export const TaskBoardPage: React.FC = () => {
 
       {/* Kanban Board Container */}
       {isLoading ? (
-        <div className="py-24 flex flex-col items-center justify-center gap-3">
+        <div className="py-24 flex flex-col items-center justify-center gap-3 bg-surface rounded-xl border border-border">
           <Spinner size="lg" />
           <p className="text-xs text-text-muted">Loading workflow board...</p>
         </div>
@@ -315,8 +318,9 @@ export const TaskBoardPage: React.FC = () => {
           collisionDetection={closestCenter}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
+          onDragCancel={() => setActiveTask(null)}
         >
-          <div className="flex gap-4 overflow-x-auto pb-4 pt-1">
+          <div className="flex gap-3.5 overflow-x-auto pb-4 pt-1">
             {KANBAN_COLUMNS.map((columnStatus) => {
               const columnTasks = allTasks.filter((t) => t.status === columnStatus);
               return (
@@ -336,7 +340,7 @@ export const TaskBoardPage: React.FC = () => {
           </div>
 
           <DragOverlay>
-            {activeTask ? <TaskCard task={activeTask} /> : null}
+            {activeTask ? <TaskCard task={activeTask} isOverlay /> : null}
           </DragOverlay>
         </DndContext>
       )}
