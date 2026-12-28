@@ -18,6 +18,7 @@ import {
   AlertOctagon,
   Clock,
   ArrowRight,
+  ArrowUpRight,
   Activity,
   Calendar,
   Send,
@@ -28,6 +29,10 @@ import {
   Sun,
   Sunset,
   TrendingUp,
+  Search,
+  Settings,
+  Users,
+  BarChart3,
 } from 'lucide-react';
 
 interface DayPlanItem {
@@ -45,8 +50,17 @@ const DEFAULT_DAY_PLAN: DayPlanItem[] = [
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const todayFormatted = format(new Date(), 'EEE, MMM d, yyyy');
+  const [now, setNow] = useState(() => new Date());
   const isAdmin = user?.role === 'ADMIN';
+
+  // Live clock updating every minute
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const todayFormatted = format(now, 'EEE, MMM d, yyyy');
+  const timeFormatted = format(now, 'h:mm a');
 
   // State for Day Plan (persisted in localStorage per user)
   const [dayPlan, setDayPlan] = useState<DayPlanItem[]>(() => {
@@ -106,6 +120,10 @@ export const DashboardPage: React.FC = () => {
 
   const removeDayPlanItem = (id: string) => {
     setDayPlan((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const triggerQuickSearch = () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }));
   };
 
   // Queries
@@ -195,7 +213,7 @@ export const DashboardPage: React.FC = () => {
     done: myTasks.filter((t) => t.status === 'DONE').length,
   };
 
-  const todayDateStr = format(new Date(), 'yyyy-MM-dd');
+  const todayDateStr = format(now, 'yyyy-MM-dd');
   const safeTimeEntries: any[] = Array.isArray(timeEntriesData)
     ? timeEntriesData
     : (timeEntriesData as any)?.items || [];
@@ -223,44 +241,159 @@ export const DashboardPage: React.FC = () => {
   const completionPct = totalTaskCount > 0 ? Math.round((doneCount / totalTaskCount) * 100) : 0;
   const overdueCount = stats?.overdue_tasks || 0;
 
-  const hour = new Date().getHours();
+  const hour = now.getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const firstName = user?.full_name?.split(' ')[0] || 'Engineer';
 
+  const launchpadItems = [
+    {
+      label: 'Projects',
+      subtitle: 'Hardware & PCB decks',
+      to: '/projects',
+      icon: FolderOpen,
+      iconBg: 'bg-copper-50 border-copper-600/20 text-copper-600',
+    },
+    {
+      label: 'Tasks',
+      subtitle: 'Deliverables & sprint queue',
+      to: '/tasks',
+      icon: CheckSquare,
+      iconBg: 'bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400',
+    },
+    {
+      label: 'Team',
+      subtitle: 'Directory & capacity',
+      to: '/team',
+      icon: Users,
+      iconBg: 'bg-violet-500/10 border-violet-500/20 text-violet-600 dark:text-violet-400',
+    },
+    {
+      label: 'Timesheet',
+      subtitle: 'Daily bench hours',
+      to: '/timesheet',
+      icon: Clock,
+      iconBg: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400',
+    },
+    {
+      label: 'Reports',
+      subtitle: 'Velocity & analytics',
+      to: '/reports',
+      icon: BarChart3,
+      iconBg: 'bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400',
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-6 animate-fade-in">
-      {/* Executive Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-border">
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-surface border border-border text-text-secondary shadow-subtle tabular-nums">
-              <Calendar className="w-3 h-3 text-copper-600" />
-              {todayFormatted}
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide bg-copper-50 text-copper-800 border border-copper-600/20">
-              <span className="w-1.5 h-1.5 rounded-full bg-copper-600" />
-              {isAdmin ? 'Admin Console' : 'Engineer Workspace'}
-            </span>
+    <div className="flex flex-col gap-5 animate-fade-in">
+      {/* ======================================================== */}
+      {/* COMMAND HERO BANNER                                      */}
+      {/* ======================================================== */}
+      <section className="relative overflow-hidden rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-card">
+        {/* Ambient radial glow */}
+        <div
+          className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full opacity-[0.12] dark:opacity-[0.18]"
+          style={{
+            background: 'radial-gradient(circle, var(--accent-base) 0%, transparent 70%)',
+          }}
+        />
+        <div
+          className="pointer-events-none absolute -bottom-24 -right-20 w-80 h-80 rounded-full opacity-[0.08] dark:opacity-[0.14]"
+          style={{
+            background: 'radial-gradient(circle, #3B82F6 0%, transparent 70%)',
+          }}
+        />
+        {/* Subtle grid dot overlay */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.35] dark:opacity-[0.2]"
+          style={{
+            backgroundImage: 'radial-gradient(rgb(var(--border-strong)) 1px, transparent 1px)',
+            backgroundSize: '20px 20px',
+            maskImage: 'linear-gradient(to bottom right, transparent 10%, black 90%)',
+            WebkitMaskImage: 'linear-gradient(to bottom right, transparent 10%, black 90%)',
+          }}
+        />
+
+        <div className="relative flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+          {/* Left: Greeting & Live Clock */}
+          <div className="flex flex-col gap-2 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-surface/80 backdrop-blur-sm border border-border text-text-secondary shadow-subtle tabular-nums">
+                <Calendar className="w-3 h-3 text-copper-600" />
+                <span>{todayFormatted}</span>
+                <span className="text-border-strong">·</span>
+                <span className="font-mono font-semibold text-text-primary">{timeFormatted}</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-semibold uppercase tracking-wider bg-copper-50 text-copper-800 border border-copper-600/20">
+                <span className="w-1.5 h-1.5 rounded-full bg-copper-600 animate-pulse" />
+                {isAdmin ? 'Admin Console' : 'Engineer Workspace'}
+              </span>
+            </div>
+
+            <h1 className="text-2xl sm:text-[28px] font-semibold text-text-primary tracking-tight leading-tight">
+              {greeting}, <span className="text-copper-700">{firstName}</span>
+            </h1>
+
+            <p className="text-xs sm:text-[13px] text-text-secondary max-w-xl leading-relaxed">
+              {isAdmin
+                ? 'Live command center for active hardware builds, sprint velocity, overdue escalations, and engineering capacity.'
+                : 'Your focused command center for priority builds, daily bench plans, and logged engineering hours.'}
+            </p>
           </div>
-          <h1 className="text-2xl font-semibold text-text-primary tracking-tight leading-tight">
-            {isAdmin ? 'Engineering Operations Hub' : `${greeting}, ${firstName}`}
-          </h1>
-          <p className="text-xs text-text-secondary">
-            {isAdmin
-              ? 'Live visibility into active hardware builds, sprint velocity, and team capacity.'
-              : 'Track your priority builds, daily engineering goals, and bench hours.'}
-          </p>
+
+          {/* Right: Quick Action Buttons */}
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <button
+              type="button"
+              onClick={triggerQuickSearch}
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-border bg-surface/90 backdrop-blur-sm hover:bg-surface-hover hover:border-border-strong text-xs font-medium text-text-secondary hover:text-text-primary transition-all shadow-subtle"
+              title="Open Quick Search (Cmd/Ctrl + K)"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Quick Search</span>
+              <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-surface-subtle border border-border text-[10px] font-mono text-text-muted">
+                ⌘K
+              </kbd>
+            </button>
+
+            <Link
+              to="/projects"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-surface/90 backdrop-blur-sm hover:bg-surface-hover hover:border-border-strong text-xs font-medium text-text-primary transition-all shadow-subtle"
+            >
+              <FolderOpen className="w-3.5 h-3.5 text-copper-600" />
+              <span>Projects</span>
+            </Link>
+
+            <Link
+              to="/settings"
+              className="inline-flex items-center justify-center p-2 rounded-xl border border-border bg-surface/90 backdrop-blur-sm hover:bg-surface-hover hover:border-border-strong text-text-secondary hover:text-text-primary transition-all shadow-subtle"
+              title="Workspace Settings"
+              aria-label="Workspace Settings"
+            >
+              <Settings className="w-4 h-4" />
+            </Link>
+
+            <Link
+              to="/tasks"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-copper-600 hover:bg-copper-700 text-white text-xs font-semibold transition-all shadow-subtle hover:shadow-card"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Task</span>
+            </Link>
+          </div>
         </div>
 
-        {/* Header Actions */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {isAdmin ? (
-            <>
+        {/* Admin Operations Sub-Bar */}
+        {isAdmin && (
+          <div className="relative mt-5 pt-4 border-t border-border/70 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-[11px] font-medium text-text-muted uppercase tracking-wider">
+              Team Dispatch Controls
+            </span>
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
                 disabled={isSendingReminder}
                 onClick={() => handleTriggerReminders('morning')}
-                className="text-xs font-medium px-3 py-2 rounded-lg border border-border bg-surface hover:bg-surface-hover hover:border-border-strong text-text-primary disabled:opacity-50 transition-all inline-flex items-center gap-1.5 shadow-subtle"
+                className="text-[11.5px] font-medium px-3 py-1.5 rounded-lg border border-border bg-surface/90 hover:bg-surface-hover hover:border-border-strong text-text-primary disabled:opacity-50 transition-all inline-flex items-center gap-1.5"
                 title="Send Morning Login Reminder"
               >
                 <Sun className="w-3.5 h-3.5 text-amber-500" />
@@ -270,7 +403,7 @@ export const DashboardPage: React.FC = () => {
                 type="button"
                 disabled={isSendingReminder}
                 onClick={() => handleTriggerReminders('evening')}
-                className="text-xs font-medium px-3 py-2 rounded-lg border border-border bg-surface hover:bg-surface-hover hover:border-border-strong text-text-primary disabled:opacity-50 transition-all inline-flex items-center gap-1.5 shadow-subtle"
+                className="text-[11.5px] font-medium px-3 py-1.5 rounded-lg border border-border bg-surface/90 hover:bg-surface-hover hover:border-border-strong text-text-primary disabled:opacity-50 transition-all inline-flex items-center gap-1.5"
                 title="Send Evening Git Push & Update Reminder"
               >
                 <Sunset className="w-3.5 h-3.5 text-orange-500" />
@@ -280,22 +413,47 @@ export const DashboardPage: React.FC = () => {
                 type="button"
                 disabled={isSendingReminder}
                 onClick={() => handleTriggerReminders('stale')}
-                className="text-xs font-medium px-3.5 py-2 rounded-lg bg-copper-600 hover:bg-copper-700 text-white disabled:opacity-50 transition-all inline-flex items-center gap-1.5 shadow-subtle"
+                className="text-[11.5px] font-medium px-3 py-1.5 rounded-lg border border-copper-600/30 bg-copper-50 hover:bg-copper-100 text-copper-800 disabled:opacity-50 transition-all inline-flex items-center gap-1.5"
               >
-                <Send className="w-3.5 h-3.5" />
-                <span>Stale Reminders</span>
+                <Send className="w-3.5 h-3.5 text-copper-700" />
+                <span>Send Stale Reminders</span>
               </button>
-            </>
-          ) : (
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* ======================================================== */}
+      {/* QUICK LAUNCHPAD STRIP                                    */}
+      {/* ======================================================== */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {launchpadItems.map((item) => {
+          const Icon = item.icon;
+          return (
             <Link
-              to="/timesheet"
-              className="text-xs font-medium px-4 py-2 rounded-lg bg-copper-600 hover:bg-copper-700 text-white transition-all inline-flex items-center gap-1.5 shadow-subtle"
+              key={item.to}
+              to={item.to}
+              className="group relative flex items-center gap-3 p-3.5 rounded-xl border border-border bg-surface hover:border-copper-600/35 hover:shadow-card hover:-translate-y-[1px] transition-all duration-150"
             >
-              <Clock className="w-3.5 h-3.5" />
-              <span>Log Bench Hours</span>
+              <div
+                className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform ${item.iconBg}`}
+              >
+                <Icon className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-semibold text-text-primary group-hover:text-copper-700 transition-colors truncate">
+                    {item.label}
+                  </span>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-text-muted opacity-0 -translate-x-0.5 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-copper-600 transition-all shrink-0" />
+                </div>
+                <span className="text-[10.5px] text-text-muted truncate block">
+                  {item.subtitle}
+                </span>
+              </div>
             </Link>
-          )}
-        </div>
+          );
+        })}
       </div>
 
       {/* ======================================================== */}
@@ -560,7 +718,7 @@ export const DashboardPage: React.FC = () => {
                     <h3 className="font-semibold text-text-primary text-sm">High Priority Queue</h3>
                   </div>
                   <Link
-                    to="/my-tasks"
+                    to="/tasks"
                     className="text-xs font-medium text-copper-700 hover:text-copper-800 inline-flex items-center gap-1 tabular-nums"
                   >
                     <span>View all ({myTasks.length})</span>
@@ -626,7 +784,7 @@ export const DashboardPage: React.FC = () => {
                   To Do
                 </span>
                 <Link
-                  to="/my-tasks"
+                  to="/tasks"
                   className="text-copper-700 hover:text-copper-800 font-semibold inline-flex items-center gap-1"
                 >
                   <span>Open Workspace</span>
@@ -779,7 +937,7 @@ export const DashboardPage: React.FC = () => {
               <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-border">
                 <h3 className="font-semibold text-text-primary text-sm">Task Distribution</h3>
                 <Link
-                  to="/my-tasks"
+                  to="/tasks"
                   className="text-xs font-medium text-copper-700 hover:text-copper-800 inline-flex items-center gap-1"
                 >
                   <span>All Tasks</span>

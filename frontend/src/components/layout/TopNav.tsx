@@ -30,6 +30,8 @@ import {
   CornerDownLeft,
   ArrowRight,
   X,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -90,6 +92,30 @@ export const TopNav: React.FC<TopNavProps> = ({ isSidebarCollapsed, onOpenMobile
   const [isDark, setIsDark] = useState(() =>
     typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false
   );
+
+  const [isFullscreen, setIsFullscreen] = useState(() =>
+    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
+  );
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore if fullscreen is blocked by browser policy
+    }
+  };
 
   const toggleTheme = () => {
     const nextMode = isDark ? 'light' : 'dark';
@@ -503,6 +529,31 @@ export const TopNav: React.FC<TopNavProps> = ({ isSidebarCollapsed, onOpenMobile
               <Moon className="w-4 h-4 transition-transform hover:-rotate-12" />
             )}
           </button>
+
+          {/* Fullscreen Toggle */}
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="hidden sm:inline-flex h-8.5 w-8.5 items-center justify-center text-text-secondary hover:text-text-primary hover:bg-surface-hover rounded-lg border border-transparent hover:border-border transition-all"
+            title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-4 h-4" />
+            ) : (
+              <Maximize2 className="w-4 h-4" />
+            )}
+          </button>
+
+          {/* Quick Settings Shortcut */}
+          <Link
+            to="/settings"
+            className="hidden md:inline-flex h-8.5 w-8.5 items-center justify-center text-text-secondary hover:text-text-primary hover:bg-surface-hover rounded-lg border border-transparent hover:border-border transition-all"
+            title="Settings"
+            aria-label="Settings"
+          >
+            <Settings className="w-4 h-4" />
+          </Link>
 
           {/* Notifications */}
           <Link

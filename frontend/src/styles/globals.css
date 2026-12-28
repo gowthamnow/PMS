@@ -228,10 +228,50 @@ html.dark .shadow-modal {
   .surface-card {
     background-color: rgb(var(--bg-surface));
     border: 1px solid rgb(var(--border-default));
+    border-radius: var(--radius-card, 0.75rem);
     box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
   }
   html.dark .surface-card {
     box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.45), inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+  }
+  .glass-card {
+    background-color: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: var(--radius-card, 0.75rem);
+    backdrop-filter: blur(18px) saturate(165%);
+    -webkit-backdrop-filter: blur(18px) saturate(165%);
+    box-shadow:
+      0 1px 2px rgba(15, 23, 42, 0.04),
+      0 10px 28px -10px rgba(15, 23, 42, 0.12),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.75);
+  }
+  html.dark .glass-card {
+    background-color: rgba(14, 20, 33, 0.66);
+    border-color: rgba(148, 163, 184, 0.18);
+    box-shadow:
+      0 12px 34px -10px rgba(0, 0, 0, 0.56),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  }
+  .hero-mesh {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-card, 0.75rem);
+    background-color: rgb(var(--bg-surface));
+    background-image:
+      radial-gradient(at 0% 0%, var(--accent-glow) 0px, transparent 52%),
+      radial-gradient(at 100% 100%, var(--accent-light-strong) 0px, transparent 55%),
+      linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(247, 248, 250, 0.96));
+    border: 1px solid rgb(var(--border-default));
+    box-shadow: 0 4px 20px -8px rgba(15, 23, 42, 0.08), inset 0 1px 0 0 rgba(255, 255, 255, 0.8);
+  }
+  html.dark .hero-mesh {
+    background-color: rgb(var(--bg-surface));
+    background-image:
+      radial-gradient(at 0% 0%, var(--accent-glow) 0px, transparent 55%),
+      radial-gradient(at 100% 100%, rgba(56, 189, 248, 0.08) 0px, transparent 52%),
+      linear-gradient(135deg, rgba(18, 26, 42, 0.96), rgba(10, 15, 26, 0.98));
+    border-color: rgb(var(--border-default));
+    box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
   }
   .bg-dot-grid {
     background-image: radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.24) 1px, transparent 0);
@@ -240,6 +280,84 @@ html.dark .shadow-modal {
   .shadow-accent-glow {
     box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) inset, 0 4px 14px -2px var(--accent-glow);
   }
+}
+
+/* ======================================================== */
+/* LIVE THEME & PREFERENCES ENGINE RULES                    */
+/* Driven by attributes on <html> set by applyAllPreferences */
+/* ======================================================== */
+
+/* Font scale */
+html[data-font-scale="sm"] {
+  font-size: 14px;
+}
+
+html[data-font-scale="md"] {
+  font-size: 15px;
+}
+
+html[data-font-scale="lg"] {
+  font-size: 16px;
+}
+
+/* Reduced motion */
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Layout density */
+html[data-density="compact"] main {
+  padding: 0.75rem 1rem !important;
+}
+
+html[data-density="spacious"] main {
+  padding: 2rem 2.25rem !important;
+}
+
+/* Card surface style */
+html[data-card-style="flat"] .surface-card {
+  box-shadow: none;
+}
+
+html.dark[data-card-style="flat"] .surface-card {
+  box-shadow: none;
+}
+
+html[data-card-style="glass"] .surface-card {
+  background-color: rgba(255, 255, 255, 0.72);
+  border-color: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
+}
+
+html.dark[data-card-style="glass"] .surface-card {
+  background-color: rgba(14, 20, 33, 0.64);
+  border-color: rgba(148, 163, 184, 0.18);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+}
+
+/* Corner radius tokens */
+html[data-radius="sharp"] {
+  --radius-card: 0.25rem;
+  --radius-control: 0.1875rem;
+}
+
+html[data-radius="rounded"] {
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+}
+
+html[data-radius="pill"] {
+  --radius-card: 1.25rem;
+  --radius-control: 9999px;
 }
 
 /* Smooth fade-in helper */

@@ -18,6 +18,31 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+type CardStyle = '3d' | 'flat' | 'glass';
+
+const COVER_GRADIENTS = [
+  'from-slate-950 via-slate-900 to-amber-950',
+  'from-slate-950 via-blue-950 to-indigo-950',
+  'from-slate-950 via-emerald-950 to-teal-950',
+  'from-slate-950 via-purple-950 to-fuchsia-950',
+  'from-slate-950 via-cyan-950 to-sky-950',
+  'from-slate-950 via-rose-950 to-slate-900',
+];
+
+const getCoverGradient = (name: string): string => {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  }
+  return COVER_GRADIENTS[hash % COVER_GRADIENTS.length];
+};
+
+const getCardStyle = (): CardStyle => {
+  const val = localStorage.getItem('pms_card_style');
+  if (val === 'flat' || val === 'glass' || val === '3d') return val;
+  return '3d';
+};
+
 interface ProjectCard3DProps {
   project: Project;
   onDelete?: (project: Project) => void;
@@ -28,17 +53,24 @@ export const ProjectCard3D: React.FC<ProjectCard3DProps> = ({ project, onDelete 
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [cardStyle, setCardStyle] = useState<'3d' | 'flat'>(() => {
-    return (localStorage.getItem('pms_card_style') as '3d' | 'flat') || '3d';
-  });
+  const [cardStyle, setCardStyle] = useState<CardStyle>(getCardStyle);
 
   useEffect(() => {
     const handleStyleChange = () => {
-      setCardStyle((localStorage.getItem('pms_card_style') as '3d' | 'flat') || '3d');
+      setCardStyle(getCardStyle());
     };
     window.addEventListener('pms_style_change', handleStyleChange);
     return () => window.removeEventListener('pms_style_change', handleStyleChange);
   }, []);
+
+  const coverGradient = getCoverGradient(project.name);
+
+  const cardSurfaceClass =
+    cardStyle === 'glass'
+      ? 'backdrop-blur-md bg-surface/80 dark:bg-slate-900/60 border-border/80 shadow-card hover:shadow-elevated hover:border-border-strong hover:-translate-y-0.5'
+      : cardStyle === 'flat'
+      ? 'bg-surface border-border shadow-none hover:border-border-strong'
+      : 'bg-surface border-border shadow-card hover:shadow-elevated hover:border-border-strong hover:-translate-y-0.5';
 
   const total = project.task_count || 0;
   const done = project.completed_task_count || 0;
@@ -74,11 +106,7 @@ export const ProjectCard3D: React.FC<ProjectCard3DProps> = ({ project, onDelete 
   return (
     <div
       onClick={() => navigate(`/projects/${project.id}`)}
-      className={`group relative flex flex-col justify-between rounded-xl border border-border bg-surface transition-all duration-200 cursor-pointer overflow-hidden ${
-        cardStyle === '3d'
-          ? 'shadow-card hover:shadow-elevated hover:border-border-strong hover:-translate-y-0.5'
-          : 'shadow-none hover:border-border-strong'
-      }`}
+      className={`group relative flex flex-col justify-between rounded-xl border transition-all duration-200 cursor-pointer overflow-hidden ${cardSurfaceClass}`}
     >
       <input
         ref={fileInputRef}
@@ -98,15 +126,18 @@ export const ProjectCard3D: React.FC<ProjectCard3DProps> = ({ project, onDelete 
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center relative">
+          <div
+            className={`w-full h-full bg-gradient-to-br ${coverGradient} flex items-center justify-center relative overflow-hidden`}
+          >
             <div
-              className="absolute inset-0 opacity-[0.14]"
+              className="absolute inset-0 opacity-[0.18]"
               style={{
-                backgroundImage: 'radial-gradient(circle at 1px 1px, #CBD5E1 1px, transparent 0)',
+                backgroundImage: 'radial-gradient(circle at 1px 1px, #F1F5F9 1px, transparent 0)',
                 backgroundSize: '18px 18px',
               }}
             />
-            <div className="relative z-10 w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-slate-300">
+            <div className="absolute -bottom-8 -right-8 w-28 h-28 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+            <div className="relative z-10 w-10 h-10 rounded-xl bg-white/10 border border-white/20 backdrop-blur-sm flex items-center justify-center text-white/90 shadow-sm">
               <Cpu className="w-5 h-5" />
             </div>
           </div>

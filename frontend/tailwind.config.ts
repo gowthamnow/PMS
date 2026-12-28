@@ -77,6 +77,8 @@ export default {
         lg: '0.625rem',
         xl: '0.75rem',
         '2xl': '1rem',
+        card: 'var(--radius-card, 0.75rem)',
+        control: 'var(--radius-control, 0.5rem)',
       },
       keyframes: {
         'fade-in': {

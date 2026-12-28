@@ -17,6 +17,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   X,
+  Palette,
+  ArrowUpRight,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -192,8 +194,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </nav>
 
-      {/* Footer: Settings + User Mini-Card + Collapse Toggle */}
+      {/* Footer: Customize Theme Card + Settings + User Mini-Card + Collapse Toggle */}
       <div className="p-2.5 border-t border-border/80 flex flex-col gap-1.5 shrink-0 bg-surface-subtle/30">
+        {!isCollapsed && (
+          <NavLink
+            to="/settings?tab=appearance"
+            className="group relative overflow-hidden flex items-center gap-2.5 px-2.5 py-2 mb-0.5 rounded-xl border border-copper-500/20 bg-gradient-to-br from-copper-500/[0.11] via-copper-500/[0.05] to-transparent hover:from-copper-500/[0.16] hover:border-copper-500/35 transition-all duration-150 shadow-subtle"
+          >
+            <div className="w-7 h-7 rounded-lg bg-copper-600/15 dark:bg-copper-500/20 border border-copper-500/25 flex items-center justify-center shrink-0 text-copper-600 dark:text-amber-400">
+              <Palette className="w-3.5 h-3.5" />
+            </div>
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="text-[11.5px] font-semibold text-text-primary truncate">
+                Customize Theme
+              </p>
+              <p className="text-[10px] text-text-muted truncate mt-0.5">
+                Colors, glass &amp; density
+              </p>
+            </div>
+            <ArrowUpRight className="w-3.5 h-3.5 text-text-muted group-hover:text-copper-600 dark:group-hover:text-amber-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
+          </NavLink>
+        )}
+
         {renderNavLink({ label: 'Settings', icon: Settings, href: '/settings' })}
 
         {/* User Mini-Card */}
