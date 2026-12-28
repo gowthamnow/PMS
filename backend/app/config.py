@@ -1,7 +1,12 @@
+from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    # Environment
+    ENVIRONMENT: str = "development"
+    ENABLE_API_DOCS: Optional[bool] = None
+
     # Database
     DATABASE_URL: str = "postgresql+asyncpg://pms_user:pms_password@localhost:5432/pms_db"
 

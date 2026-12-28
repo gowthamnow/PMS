@@ -23,7 +23,7 @@ import { Button } from '../components/ui/Button';
 import { Spinner } from '../components/ui/Spinner';
 import { ErrorState } from '../components/ui/ErrorState';
 import { cn } from '../lib/utils';
-import { Plus, ListFilter, ArrowLeft } from 'lucide-react';
+import { Plus, ListFilter, ArrowLeft, Inbox } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 interface KanbanColumnProps {
@@ -34,12 +34,32 @@ interface KanbanColumnProps {
   onTaskClick?: (task: Task) => void;
 }
 
-const DOT_COLORS: Record<TaskStatus, string> = {
-  TODO: 'bg-slate-400',
-  IN_PROGRESS: 'bg-blue-600',
-  IN_REVIEW: 'bg-violet-600',
-  BLOCKED: 'bg-red-600',
-  DONE: 'bg-green-600',
+const COLUMN_META: Record<TaskStatus, { dot: string; headerTint: string; badge: string }> = {
+  TODO: {
+    dot: 'bg-slate-400',
+    headerTint: 'bg-slate-500/[0.04]',
+    badge: 'text-slate-600 dark:text-slate-300 bg-slate-500/10 border-slate-500/20',
+  },
+  IN_PROGRESS: {
+    dot: 'bg-blue-500',
+    headerTint: 'bg-blue-500/[0.05]',
+    badge: 'text-blue-700 dark:text-blue-300 bg-blue-500/10 border-blue-500/20',
+  },
+  IN_REVIEW: {
+    dot: 'bg-violet-500',
+    headerTint: 'bg-violet-500/[0.05]',
+    badge: 'text-violet-700 dark:text-violet-300 bg-violet-500/10 border-violet-500/20',
+  },
+  BLOCKED: {
+    dot: 'bg-rose-500',
+    headerTint: 'bg-rose-500/[0.05]',
+    badge: 'text-rose-700 dark:text-rose-300 bg-rose-500/10 border-rose-500/20',
+  },
+  DONE: {
+    dot: 'bg-emerald-500',
+    headerTint: 'bg-emerald-500/[0.05]',
+    badge: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/20',
+  },
 };
 
 const KanbanColumn: React.FC<KanbanColumnProps> = ({
@@ -50,23 +70,34 @@ const KanbanColumn: React.FC<KanbanColumnProps> = ({
   onTaskClick,
 }) => {
   const { setNodeRef, isOver } = useDroppable({ id });
+  const meta = COLUMN_META[id];
 
   return (
     <div
       ref={setNodeRef}
       className={cn(
-        'flex flex-col min-w-[272px] w-72 shrink-0 flex-1 bg-surface-subtle/70 border border-border rounded-xl max-h-[calc(100vh-236px)] overflow-hidden transition-colors',
-        isOver && 'border-copper-600/60 bg-copper-50/30'
+        'flex flex-col min-w-[276px] w-[280px] shrink-0 flex-1 bg-surface-subtle/60 border border-border rounded-2xl max-h-[calc(100vh-240px)] overflow-hidden transition-all duration-150',
+        isOver && 'border-copper-600/60 ring-2 ring-copper-600/15 bg-copper-50/25'
       )}
     >
       {/* Column Header */}
-      <div className="px-3.5 py-2.5 bg-surface border-b border-border flex items-center justify-between">
+      <div
+        className={cn(
+          'px-3.5 py-3 bg-surface border-b border-border flex items-center justify-between',
+          meta.headerTint
+        )}
+      >
         <div className="flex items-center gap-2 min-w-0">
-          <span className={`w-2 h-2 rounded-full shrink-0 ${DOT_COLORS[id]}`} />
+          <span className={cn('w-2 h-2 rounded-full shrink-0 ring-4 ring-surface', meta.dot)} />
           <h4 className="text-xs font-semibold text-text-primary tracking-tight truncate">
             {title}
           </h4>
-          <span className="font-mono tabular-nums text-[11px] text-text-muted bg-surface-subtle border border-border px-1.5 py-0.5 rounded-full leading-none">
+          <span
+            className={cn(
+              'font-mono tabular-nums text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full border leading-none',
+              meta.badge
+            )}
+          >
             {tasks.length}
           </span>
         </div>
@@ -74,7 +105,7 @@ const KanbanColumn: React.FC<KanbanColumnProps> = ({
           <button
             type="button"
             onClick={onAddTask}
-            className="p-1 rounded-md text-text-muted hover:text-copper-700 hover:bg-copper-50 transition-colors"
+            className="p-1 rounded-lg text-text-muted hover:text-copper-700 hover:bg-copper-50 transition-colors"
             title={`Add task in ${title}`}
             aria-label={`Add task in ${title}`}
           >
@@ -84,15 +115,16 @@ const KanbanColumn: React.FC<KanbanColumnProps> = ({
       </div>
 
       {/* Task List */}
-      <div className="p-2.5 flex-1 overflow-y-auto flex flex-col gap-2">
+      <div className="p-2.5 flex-1 overflow-y-auto flex flex-col gap-2.5">
         <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
           {tasks.map((task) => (
             <TaskCard key={task.id} task={task} onClick={onTaskClick} />
           ))}
         </SortableContext>
         {tasks.length === 0 && (
-          <div className="py-8 text-center text-[11px] text-text-muted border border-dashed border-border-strong/60 rounded-lg">
-            No tasks
+          <div className="py-10 px-3 flex flex-col items-center justify-center gap-1.5 text-center text-[11px] text-text-muted border border-dashed border-border-strong/60 rounded-xl bg-surface/40">
+            <Inbox className="w-4 h-4 opacity-40" />
+            <span>Drop tasks here</span>
           </div>
         )}
       </div>
@@ -256,7 +288,7 @@ export const TaskBoardPage: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <Link
             to={`/projects/${projectId}`}
-            className="p-1.5 rounded-lg border border-border bg-surface hover:bg-surface-hover text-text-muted hover:text-text-primary transition-colors shrink-0"
+            className="p-2 rounded-xl border border-border bg-surface hover:bg-surface-hover hover:border-border-strong text-text-muted hover:text-text-primary transition-all shadow-subtle shrink-0"
             title="Back to Project Overview"
             aria-label="Back to Project Overview"
           >
@@ -264,13 +296,16 @@ export const TaskBoardPage: React.FC = () => {
           </Link>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-xs text-text-muted shrink-0">Board /</span>
-              <h1 className="text-base font-semibold text-text-primary tracking-tight truncate">
+              <span className="text-xs font-medium text-text-muted shrink-0">Board /</span>
+              <h1 className="text-lg font-semibold text-text-primary tracking-tight truncate">
                 {project?.name || 'Project'}
               </h1>
+              <span className="hidden sm:inline-flex font-mono tabular-nums text-[10.5px] font-semibold text-text-secondary bg-surface border border-border px-2 py-0.5 rounded-full">
+                {allTasks.length}
+              </span>
             </div>
             <p className="text-[11px] text-text-muted mt-0.5">
-              Drag tasks across workflow stages to update status
+              Drag tasks across workflow stages to update status in real time
             </p>
           </div>
         </div>
@@ -308,7 +343,7 @@ export const TaskBoardPage: React.FC = () => {
 
       {/* Kanban Board Container */}
       {isLoading ? (
-        <div className="py-24 flex flex-col items-center justify-center gap-3 bg-surface rounded-xl border border-border">
+        <div className="py-24 flex flex-col items-center justify-center gap-3 bg-surface rounded-2xl border border-border">
           <Spinner size="lg" />
           <p className="text-xs text-text-muted">Loading workflow board...</p>
         </div>

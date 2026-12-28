@@ -531,12 +531,12 @@ export const UsersPage: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-border">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h1 className="text-xl font-semibold text-text-primary tracking-tight">
+          <h1 className="text-2xl font-semibold text-text-primary tracking-tight">
             Organization Administration
           </h1>
-          <p className="text-xs text-text-secondary mt-0.5">
+          <p className="text-xs text-text-secondary mt-1">
             Manage multi-workspace isolation, engineer permissions, and account credentials.
           </p>
         </div>

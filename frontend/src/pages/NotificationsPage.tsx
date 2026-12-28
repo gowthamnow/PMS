@@ -65,10 +65,10 @@ export const NotificationsPage: React.FC = () => {
   return (
     <div className="flex flex-col gap-5 max-w-4xl mx-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-border">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h1 className="text-xl font-semibold text-text-primary tracking-tight">Notifications</h1>
-          <p className="text-xs text-text-secondary mt-0.5">
+          <h1 className="text-2xl font-semibold text-text-primary tracking-tight">Notifications</h1>
+          <p className="text-xs text-text-secondary mt-1">
             Real-time updates for task status changes, code commits, reviews, and mentions.
           </p>
         </div>

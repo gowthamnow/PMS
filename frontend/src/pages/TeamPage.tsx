@@ -294,8 +294,20 @@ export const TeamPage: React.FC = () => {
                         <td className="px-4 py-3 text-center font-mono tabular-nums font-medium text-emerald-600 dark:text-emerald-400">
                           {item.done}
                         </td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums font-bold text-copper-700">
-                          {item.hours_this_week}h
+                        <td className="px-4 py-3 text-right">
+                          <div className="inline-flex flex-col items-end gap-1 min-w-[76px]">
+                            <span className="font-mono tabular-nums font-bold text-copper-700">
+                              {item.hours_this_week}h
+                            </span>
+                            <div className="w-16 h-1.5 rounded-full bg-surface-subtle overflow-hidden border border-border/50">
+                              <div
+                                className="h-full rounded-full bg-copper-600 transition-all"
+                                style={{
+                                  width: `${Math.min(100, Math.round((Number(item.hours_this_week || 0) / 40) * 100))}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
                         </td>
                       </tr>
 

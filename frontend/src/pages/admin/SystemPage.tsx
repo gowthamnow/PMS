@@ -161,11 +161,11 @@ export const SystemPage: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="pb-3 border-b border-border">
-        <h1 className="text-xl font-semibold text-text-primary tracking-tight">
+      <div className="pb-4 border-b border-border">
+        <h1 className="text-2xl font-semibold text-text-primary tracking-tight">
           System &amp; Infrastructure
         </h1>
-        <p className="text-xs text-text-secondary mt-0.5">
+        <p className="text-xs text-text-secondary mt-1">
           Server health telemetry, storage quotas, backup snapshots, and security audit logs.
         </p>
       </div>
@@ -173,14 +173,19 @@ export const SystemPage: React.FC = () => {
       {/* Storage and System Info Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Card 1: Attachment Storage Quota */}
-        <div className="bg-surface p-5 rounded-xl border border-border shadow-card flex flex-col gap-4">
+        <div className="bg-surface p-5 rounded-xl border border-border hover:border-border-strong transition-all shadow-card flex flex-col gap-4">
           <div className="flex items-center justify-between border-b border-border pb-3">
-            <div className="flex items-center gap-2">
-              <HardDrive className="w-4 h-4 text-copper-600" />
-              <h3 className="text-sm font-semibold text-text-primary">Attachment Storage</h3>
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-copper-50 border border-copper-200/60 dark:border-copper-500/30 flex items-center justify-center text-copper-600">
+                <HardDrive className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-text-primary">Attachment Storage</h3>
+                <p className="text-[11px] text-text-muted">Encrypted object volume</p>
+              </div>
             </div>
-            <span className="text-[11px] font-mono font-medium text-text-muted tabular-nums">
-              {formatFileSize(quotaBytes)} Limit
+            <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-surface-subtle border border-border text-text-secondary tabular-nums">
+              {formatFileSize(quotaBytes)}
             </span>
           </div>
 
@@ -222,13 +227,19 @@ export const SystemPage: React.FC = () => {
         </div>
 
         {/* Card 2: System & Database Health */}
-        <div className="bg-surface p-5 rounded-xl border border-border shadow-card flex flex-col gap-4">
+        <div className="bg-surface p-5 rounded-xl border border-border hover:border-border-strong transition-all shadow-card flex flex-col gap-4">
           <div className="flex items-center justify-between border-b border-border pb-3">
-            <div className="flex items-center gap-2">
-              <Server className="w-4 h-4 text-copper-600" />
-              <h3 className="text-sm font-semibold text-text-primary">System Telemetry</h3>
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                <Server className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-text-primary">System Telemetry</h3>
+                <p className="text-[11px] text-text-muted">Live runtime diagnostics</p>
+              </div>
             </div>
-            <span className="text-[11px] font-mono text-text-muted tabular-nums">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-300 tabular-nums">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               v{systemInfo?.version || '1.0.0'}
             </span>
           </div>

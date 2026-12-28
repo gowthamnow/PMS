@@ -698,7 +698,11 @@ async def check_stale_task_notifications(
         tasks_stmt = (
             select(Task)
             .options(selectinload(Task.assignee))
-            .where(Task.project_id == project_id, Task.status != TaskStatus.DONE)
+            .where(
+                Task.project_id == project_id,
+                Task.status != TaskStatus.DONE,
+                Task.is_deleted == False,
+            )
         )
         if not force_all:
             tasks_stmt = tasks_stmt.where(or_(Task.updated_at == None, Task.updated_at <= cutoff_time))
@@ -828,7 +832,7 @@ async def check_stale_task_notifications(
             selectinload(Task.assignee),
             selectinload(Task.project).selectinload(Project.members).selectinload(ProjectMember.user),
         )
-        .where(Task.status != TaskStatus.DONE)
+        .where(Task.status != TaskStatus.DONE, Task.is_deleted == False)
     )
     if not force_all:
         tasks_stmt = tasks_stmt.where(or_(Task.updated_at == None, Task.updated_at <= cutoff_time))
@@ -955,6 +959,7 @@ async def trigger_morning_reminder(
             .where(
                 Task.assignee_id == u.id,
                 Task.status != TaskStatus.DONE,
+                Task.is_deleted == False,
             )
             .order_by(Task.priority.desc())
             .limit(5)
@@ -1011,6 +1016,7 @@ async def trigger_evening_reminder(
         )
         .where(
             Task.status != TaskStatus.DONE,
+            Task.is_deleted == False,
             Task.assignee_id.isnot(None),
         )
     )
@@ -1105,7 +1111,7 @@ async def send_delay_inquiry(
             selectinload(Task.assignee),
             selectinload(Task.project).selectinload(Project.members).selectinload(ProjectMember.user),
         )
-        .where(Task.id == task_id)
+        .where(Task.id == task_id, Task.is_deleted == False)
     )
     result = await db.execute(stmt)
     task = result.scalar_one_or_none()

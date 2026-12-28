@@ -56,9 +56,9 @@ export const Modal: React.FC<ModalProps> = ({
       role="dialog"
       aria-modal="true"
     >
-      {/* Backdrop */}
+      {/* Atmospheric Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px] transition-opacity"
+        className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -66,13 +66,14 @@ export const Modal: React.FC<ModalProps> = ({
       {/* Dialog */}
       <div
         className={cn(
-          'relative w-full bg-surface rounded-xl border border-border shadow-modal flex flex-col z-10 max-h-[90vh] overflow-hidden my-auto animate-fade-in',
+          'relative w-full bg-surface rounded-2xl border border-border shadow-modal flex flex-col z-10 max-h-[90vh] overflow-hidden my-auto animate-scale-in',
+          'dark:border-white/[0.08]',
           sizeClasses[size],
           className
         )}
       >
         {(title || description) && (
-          <div className="px-5 py-4 border-b border-border flex items-start justify-between gap-4">
+          <div className="px-6 py-4 border-b border-border flex items-start justify-between gap-4 bg-surface">
             <div>
               {title && (
                 <h3 className="text-[15px] font-semibold text-text-primary tracking-tight">
@@ -80,13 +81,13 @@ export const Modal: React.FC<ModalProps> = ({
                 </h3>
               )}
               {description && (
-                <p className="text-xs text-text-secondary mt-0.5">{description}</p>
+                <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">{description}</p>
               )}
             </div>
             <button
               onClick={onClose}
               type="button"
-              className="text-text-muted hover:text-text-primary p-1 rounded-md hover:bg-surface-hover transition-colors"
+              className="text-text-muted hover:text-text-primary p-1.5 rounded-lg hover:bg-surface-hover transition-colors"
               aria-label="Close modal"
             >
               <X className="w-4 h-4" />
@@ -94,12 +95,12 @@ export const Modal: React.FC<ModalProps> = ({
           </div>
         )}
 
-        <div className="p-5 overflow-y-auto flex-1 text-[13px] text-text-primary">
+        <div className="p-6 overflow-y-auto flex-1 text-[13px] text-text-primary">
           {children}
         </div>
 
         {footer && (
-          <div className="px-5 py-3 border-t border-border bg-surface-subtle flex items-center justify-end gap-2">
+          <div className="px-6 py-3.5 border-t border-border bg-surface-subtle/60 flex items-center justify-end gap-2">
             {footer}
           </div>
         )}

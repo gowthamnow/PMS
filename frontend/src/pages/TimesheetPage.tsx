@@ -162,12 +162,12 @@ export const TimesheetPage: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* Header and Week Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-border">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h1 className="text-xl font-semibold text-text-primary tracking-tight">
+          <h1 className="text-2xl font-semibold text-text-primary tracking-tight">
             Engineering Timesheet
           </h1>
-          <p className="text-xs text-text-secondary mt-0.5">
+          <p className="text-xs text-text-secondary mt-1">
             Log bench time, PCB routing, firmware programming, and hardware verification hours.
           </p>
         </div>
@@ -216,13 +216,15 @@ export const TimesheetPage: React.FC = () => {
 
       {/* Weekly KPI Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-surface border border-border rounded-xl p-4 shadow-subtle flex flex-col gap-2">
+        <div className="bg-surface border border-border hover:border-border-strong rounded-xl p-5 shadow-card transition-all flex flex-col gap-3">
           <div className="flex items-center justify-between text-xs text-text-muted">
             <span className="font-medium">Weekly Total</span>
-            <Clock className="w-4 h-4 text-copper-600" />
+            <div className="w-8 h-8 rounded-lg bg-copper-50 border border-copper-200/60 dark:border-copper-500/30 flex items-center justify-center text-copper-600">
+              <Clock className="w-4 h-4" />
+            </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-text-primary tabular-nums">
+            <span className="text-2xl font-semibold tracking-tight text-text-primary tabular-nums">
               {totalWeeklyHours.toFixed(totalWeeklyHours % 1 === 0 ? 0 : 1)}h
             </span>
             <span className="text-xs text-text-muted tabular-nums">
@@ -238,13 +240,15 @@ export const TimesheetPage: React.FC = () => {
           />
         </div>
 
-        <div className="bg-surface border border-border rounded-xl p-4 shadow-subtle flex flex-col gap-2">
+        <div className="bg-surface border border-border hover:border-border-strong rounded-xl p-5 shadow-card transition-all flex flex-col gap-3">
           <div className="flex items-center justify-between text-xs text-text-muted">
             <span className="font-medium">Daily Average</span>
-            <TrendingUp className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+            <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-800/50 flex items-center justify-center text-blue-600 dark:text-blue-400">
+              <TrendingUp className="w-4 h-4" />
+            </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-text-primary tabular-nums">
+            <span className="text-2xl font-semibold tracking-tight text-text-primary tabular-nums">
               {dailyAverage.toFixed(1)}h
             </span>
             <span className="text-xs text-text-muted tabular-nums">
@@ -253,13 +257,15 @@ export const TimesheetPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-surface border border-border rounded-xl p-4 shadow-subtle flex flex-col gap-2">
+        <div className="bg-surface border border-border hover:border-border-strong rounded-xl p-5 shadow-card transition-all flex flex-col gap-3">
           <div className="flex items-center justify-between text-xs text-text-muted">
             <span className="font-medium">Tasks Logged</span>
-            <ListChecks className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+              <ListChecks className="w-4 h-4" />
+            </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-semibold text-text-primary tabular-nums">
+            <span className="text-2xl font-semibold tracking-tight text-text-primary tabular-nums">
               {taskRows.length}
             </span>
             <span className="text-xs text-text-muted tabular-nums">

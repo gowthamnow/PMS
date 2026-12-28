@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Task } from '../../types';
+import { Priority, Task } from '../../types';
 import { PriorityBadge } from './PriorityBadge';
 import { Avatar } from '../ui/Avatar';
 import { formatDate, isOverdue, isDueSoon, cn } from '../../lib/utils';
@@ -13,6 +13,13 @@ export interface TaskCardProps {
   onClick?: (task: Task) => void;
   isOverlay?: boolean;
 }
+
+const PRIORITY_STRIPE: Record<Priority, string> = {
+  CRITICAL: 'border-l-rose-500',
+  HIGH: 'border-l-amber-500',
+  MEDIUM: 'border-l-blue-500',
+  LOW: 'border-l-slate-400/70 dark:border-l-slate-600',
+};
 
 export const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, isOverlay = false }) => {
   const navigate = useNavigate();
@@ -64,20 +71,24 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, isOverlay = f
       {...(isOverlay ? {} : listeners)}
       onClick={isOverlay ? undefined : handleClick}
       className={cn(
-        'bg-surface border border-border rounded-lg p-3 shadow-subtle hover:border-border-strong hover:shadow-card transition-all cursor-grab active:cursor-grabbing select-none flex flex-col gap-2.5',
-        isDragging && 'opacity-40 border-dashed border-copper-600',
-        isOverlay && 'border-copper-600 shadow-elevated ring-1 ring-copper-600/30 rotate-1'
+        'group bg-surface border border-border border-l-[3px] rounded-xl p-3.5 shadow-subtle',
+        'hover:border-copper-600/35 hover:shadow-card hover:-translate-y-[1px]',
+        'transition-all duration-150 cursor-grab active:cursor-grabbing select-none flex flex-col gap-2.5',
+        PRIORITY_STRIPE[task.priority] || PRIORITY_STRIPE.MEDIUM,
+        isDragging && 'opacity-35 border-dashed border-copper-600 shadow-none translate-y-0',
+        isOverlay &&
+          'border-copper-600/70 shadow-elevated ring-2 ring-copper-600/20 rotate-[1.25deg] scale-[1.02]'
       )}
     >
       {/* Top row: Task number & priority */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="font-mono tabular-nums text-[11px] font-medium text-text-muted">
+          <span className="font-mono tabular-nums text-[11px] font-medium text-text-muted group-hover:text-copper-700 transition-colors">
             ENG-{taskCode}
           </span>
           {isAiAssigned && (
             <span
-              className="inline-flex items-center gap-0.5 text-[10px] font-medium text-copper-800 bg-copper-50 px-1.5 py-0.5 rounded border border-copper-600/20"
+              className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-copper-800 bg-copper-50 px-1.5 py-0.5 rounded-md border border-copper-600/20"
               title="Assigned to AI Engineer"
             >
               <Sparkles className="w-2.5 h-2.5 text-copper-600" />
@@ -89,21 +100,21 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, isOverlay = f
       </div>
 
       {/* Task title */}
-      <h4 className="text-xs font-medium text-text-primary leading-snug line-clamp-2">
+      <h4 className="text-[12.5px] font-medium text-text-primary leading-snug line-clamp-2 group-hover:text-text-primary">
         {task.title}
       </h4>
 
       {/* Bottom row: Indicators & Assignee */}
-      <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/70 text-[11px]">
+      <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60 text-[11px]">
         <div className="flex items-center gap-2.5">
           {task.due_date && (
             <div
               className={cn(
-                'flex items-center gap-1 tabular-nums',
+                'inline-flex items-center gap-1 tabular-nums px-1.5 py-0.5 rounded-md',
                 overdue
-                  ? 'text-red-600 dark:text-red-400 font-medium'
+                  ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 font-medium'
                   : dueSoon
-                  ? 'text-copper-700 font-medium'
+                  ? 'bg-copper-50 text-copper-700 font-medium'
                   : 'text-text-muted'
               )}
               title={overdue ? 'Overdue' : dueSoon ? 'Due soon' : 'Due date'}
@@ -115,7 +126,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, isOverlay = f
 
           {task.git_refs && task.git_refs.length > 0 && (
             <div
-              className="flex items-center gap-0.5 text-text-secondary tabular-nums"
+              className="flex items-center gap-1 text-text-secondary tabular-nums"
               title={`${task.git_refs.length} linked commit(s) / PR(s)`}
             >
               <GitCommit className="w-3 h-3 text-copper-600 shrink-0" />
@@ -125,7 +136,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, isOverlay = f
 
           {task.comment_count !== undefined && task.comment_count > 0 && (
             <div
-              className="flex items-center gap-0.5 text-text-muted tabular-nums"
+              className="flex items-center gap-1 text-text-muted tabular-nums"
               title={`${task.comment_count} comment(s)`}
             >
               <MessageSquare className="w-3 h-3 shrink-0" />
@@ -134,14 +145,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({ task, onClick, isOverlay = f
           )}
         </div>
 
-        <div className="shrink-0">
+        <div className="shrink-0" title={task.assignee ? task.assignee.full_name : 'Unassigned'}>
           {task.assignee ? (
             <Avatar name={task.assignee.full_name} size="xs" />
           ) : (
-            <div
-              className="w-5 h-5 rounded-full border border-dashed border-border-strong flex items-center justify-center text-[9px] text-text-muted"
-              title="Unassigned"
-            >
+            <div className="w-5 h-5 rounded-full border border-dashed border-border-strong bg-surface-subtle flex items-center justify-center text-[9px] text-text-muted">
               —
             </div>
           )}

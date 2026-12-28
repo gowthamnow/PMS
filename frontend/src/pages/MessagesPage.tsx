@@ -139,9 +139,9 @@ export const MessagesPage: React.FC = () => {
   return (
     <div className="h-[calc(100vh-112px)] min-h-[520px] flex flex-col gap-3">
       {/* Page Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-border shrink-0">
+      <div className="flex items-center justify-between pb-3.5 border-b border-border shrink-0">
         <div>
-          <h1 className="text-xl font-semibold text-text-primary tracking-tight">
+          <h1 className="text-2xl font-semibold text-text-primary tracking-tight">
             Team Communications
           </h1>
           <p className="text-xs text-text-secondary mt-0.5">

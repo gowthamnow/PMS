@@ -27,8 +27,7 @@ export const Badge: React.FC<BadgeProps> = ({
   children,
   ...props
 }) => {
-  let colorClass =
-    'bg-surface-subtle text-text-secondary border-border';
+  let colorClass = 'bg-surface-subtle text-text-secondary border-border';
   let label = children || value;
 
   if (variant === 'status' && value) {
@@ -43,18 +42,19 @@ export const Badge: React.FC<BadgeProps> = ({
   } else if (variant === 'role' && value) {
     colorClass = ROLE_COLORS[value as UserRole] || colorClass;
   } else if (variant === 'copper') {
-    colorClass = 'bg-copper-50 text-copper-800 border-copper-200/60';
+    colorClass =
+      'bg-copper-50 text-copper-800 border-copper-500/25 dark:text-amber-300 dark:border-copper-500/30';
   }
 
   const sizeClasses = {
-    sm: 'text-[11px] px-2 py-0.5 leading-tight',
+    sm: 'text-[11px] px-2 py-[2.5px] leading-tight tracking-[-0.005em]',
     md: 'text-xs px-2.5 py-1 leading-normal',
   };
 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 font-medium border rounded-full whitespace-nowrap select-none',
+        'inline-flex items-center gap-1.5 font-medium border rounded-full whitespace-nowrap select-none shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]',
         colorClass,
         sizeClasses[size],
         className
@@ -63,7 +63,7 @@ export const Badge: React.FC<BadgeProps> = ({
     >
       {dot && (
         <span
-          className="w-1.5 h-1.5 rounded-full shrink-0 bg-current opacity-85"
+          className="w-1.5 h-1.5 rounded-full shrink-0 bg-current opacity-90"
           aria-hidden="true"
         />
       )}

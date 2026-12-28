@@ -17,7 +17,12 @@ export interface TabsProps {
 
 export const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange, className }) => {
   return (
-    <div className={cn('border-b border-border flex items-center gap-5 overflow-x-auto', className)}>
+    <div
+      className={cn(
+        'border-b border-border flex items-center gap-1 overflow-x-auto',
+        className
+      )}
+    >
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
         return (
@@ -26,17 +31,19 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange, className
             type="button"
             onClick={() => onChange(tab.id)}
             className={cn(
-              'group inline-flex items-center gap-2 py-2.5 px-0.5 text-[13px] font-medium border-b-2 transition-colors whitespace-nowrap focus:outline-none',
+              'group relative inline-flex items-center gap-2 py-2.5 px-3 text-[13px] transition-all duration-150 whitespace-nowrap rounded-t-lg focus:outline-none',
               isActive
-                ? 'border-copper-600 text-text-primary font-semibold'
-                : 'border-transparent text-text-secondary hover:text-text-primary hover:border-border-strong'
+                ? 'text-text-primary font-semibold'
+                : 'text-text-secondary font-medium hover:text-text-primary hover:bg-surface-hover/50'
             )}
           >
             {tab.icon && (
               <span
                 className={cn(
-                  'shrink-0',
-                  isActive ? 'text-copper-600' : 'text-text-muted group-hover:text-text-secondary'
+                  'shrink-0 transition-colors',
+                  isActive
+                    ? 'text-copper-600 dark:text-amber-400'
+                    : 'text-text-muted group-hover:text-text-secondary'
                 )}
               >
                 {tab.icon}
@@ -46,14 +53,20 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange, className
             {tab.count !== undefined && (
               <span
                 className={cn(
-                  'ml-0.5 text-[11px] px-1.5 py-0.5 rounded-full font-mono tabular-nums leading-none',
+                  'ml-0.5 text-[10.5px] px-1.5 py-0.5 rounded-full font-mono tabular-nums leading-none transition-colors',
                   isActive
-                    ? 'bg-copper-50 text-copper-800'
-                    : 'bg-surface-subtle text-text-muted group-hover:text-text-secondary'
+                    ? 'bg-copper-50 text-copper-800 border border-copper-500/20 dark:text-amber-300'
+                    : 'bg-surface-subtle text-text-muted border border-border group-hover:text-text-secondary'
                 )}
               >
                 {tab.count}
               </span>
+            )}
+            {isActive && (
+              <span
+                className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-copper-600 shadow-[0_0_8px_var(--accent-glow)]"
+                aria-hidden="true"
+              />
             )}
           </button>
         );

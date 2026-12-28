@@ -226,11 +226,11 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="flex flex-col gap-6 max-w-4xl mx-auto">
       {/* Header */}
-      <div className="pb-3 border-b border-border">
-        <h1 className="text-xl font-semibold text-text-primary tracking-tight">
+      <div className="pb-4 border-b border-border">
+        <h1 className="text-2xl font-semibold text-text-primary tracking-tight">
           System &amp; Workspace Settings
         </h1>
-        <p className="text-xs text-text-secondary mt-0.5">
+        <p className="text-xs text-text-secondary mt-1">
           {isAdmin
             ? 'Customize themes, profile photos, passwords, email automation schedules, and delay notifications.'
             : 'Customize themes, profile photos, and account security credentials.'}
@@ -252,51 +252,89 @@ export const SettingsPage: React.FC = () => {
             <p className="text-xs text-text-secondary mb-4">
               Choose between high-clarity technical light mode or obsidian dark mode.
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
+              {/* Light Mode Preview Card */}
               <button
                 type="button"
                 onClick={() => handleApplyTheme('light')}
-                className={`p-4 rounded-xl border flex items-center justify-between text-left transition-all ${
+                className={`group p-3.5 rounded-xl border text-left transition-all flex flex-col gap-3 ${
                   themeMode === 'light'
-                    ? 'border-copper-600 bg-copper-50 text-text-primary ring-2 ring-copper-500/20'
-                    : 'border-border hover:border-border-strong text-text-secondary bg-surface-subtle/40 hover:bg-surface-hover'
+                    ? 'border-copper-600 bg-copper-50/60 ring-2 ring-copper-500/20 shadow-card'
+                    : 'border-border hover:border-border-strong bg-surface hover:bg-surface-hover/50'
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-amber-100 dark:bg-amber-950/60 border border-amber-200/70 dark:border-amber-800/50 flex items-center justify-center text-amber-700 dark:text-amber-400">
-                    <Sun className="w-4 h-4" />
+                <div className="w-full h-20 rounded-lg border border-slate-200 bg-slate-50 overflow-hidden flex shadow-subtle">
+                  <div className="w-10 bg-white border-r border-slate-200 p-1.5 flex flex-col gap-1">
+                    <div className="h-1.5 w-full rounded bg-amber-500/80" />
+                    <div className="h-1 w-4/5 rounded bg-slate-200" />
+                    <div className="h-1 w-3/4 rounded bg-slate-200" />
                   </div>
-                  <div>
-                    <span className="font-semibold text-xs text-text-primary block">
-                      Light Mode
-                    </span>
-                    <span className="text-[11px] text-text-muted">Engineering Slate</span>
+                  <div className="flex-1 p-2 flex flex-col gap-1.5">
+                    <div className="h-2 w-1/2 rounded bg-slate-300" />
+                    <div className="grid grid-cols-2 gap-1.5 flex-1">
+                      <div className="rounded bg-white border border-slate-200" />
+                      <div className="rounded bg-white border border-slate-200" />
+                    </div>
                   </div>
                 </div>
-                {themeMode === 'light' && <Check className="w-4 h-4 text-copper-600" />}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Sun className="w-4 h-4 text-amber-600" />
+                    <div>
+                      <span className="font-semibold text-xs text-text-primary block">
+                        Light Mode
+                      </span>
+                      <span className="text-[11px] text-text-muted">Engineering Slate</span>
+                    </div>
+                  </div>
+                  {themeMode === 'light' && (
+                    <span className="w-5 h-5 rounded-full bg-copper-600 text-white flex items-center justify-center">
+                      <Check className="w-3 h-3" />
+                    </span>
+                  )}
+                </div>
               </button>
 
+              {/* Dark Mode Preview Card */}
               <button
                 type="button"
                 onClick={() => handleApplyTheme('dark')}
-                className={`p-4 rounded-xl border flex items-center justify-between text-left transition-all ${
+                className={`group p-3.5 rounded-xl border text-left transition-all flex flex-col gap-3 ${
                   themeMode === 'dark'
-                    ? 'border-copper-600 bg-copper-50 text-text-primary ring-2 ring-copper-500/20'
-                    : 'border-border hover:border-border-strong text-text-secondary bg-surface-subtle/40 hover:bg-surface-hover'
+                    ? 'border-copper-600 bg-copper-50/60 ring-2 ring-copper-500/20 shadow-card'
+                    : 'border-border hover:border-border-strong bg-surface hover:bg-surface-hover/50'
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-amber-400">
-                    <Moon className="w-4 h-4" />
+                <div className="w-full h-20 rounded-lg border border-slate-800 bg-slate-950 overflow-hidden flex shadow-subtle">
+                  <div className="w-10 bg-slate-900 border-r border-slate-800 p-1.5 flex flex-col gap-1">
+                    <div className="h-1.5 w-full rounded bg-amber-500" />
+                    <div className="h-1 w-4/5 rounded bg-slate-700" />
+                    <div className="h-1 w-3/4 rounded bg-slate-700" />
                   </div>
-                  <div>
-                    <span className="font-semibold text-xs text-text-primary block">
-                      Dark Mode
-                    </span>
-                    <span className="text-[11px] text-text-muted">Obsidian Graphite</span>
+                  <div className="flex-1 p-2 flex flex-col gap-1.5">
+                    <div className="h-2 w-1/2 rounded bg-slate-700" />
+                    <div className="grid grid-cols-2 gap-1.5 flex-1">
+                      <div className="rounded bg-slate-900 border border-slate-800" />
+                      <div className="rounded bg-slate-900 border border-slate-800" />
+                    </div>
                   </div>
                 </div>
-                {themeMode === 'dark' && <Check className="w-4 h-4 text-copper-600" />}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Moon className="w-4 h-4 text-amber-400" />
+                    <div>
+                      <span className="font-semibold text-xs text-text-primary block">
+                        Dark Mode
+                      </span>
+                      <span className="text-[11px] text-text-muted">Obsidian Graphite</span>
+                    </div>
+                  </div>
+                  {themeMode === 'dark' && (
+                    <span className="w-5 h-5 rounded-full bg-copper-600 text-white flex items-center justify-center">
+                      <Check className="w-3 h-3" />
+                    </span>
+                  )}
+                </div>
               </button>
             </div>
           </div>

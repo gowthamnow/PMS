@@ -320,15 +320,17 @@ export const ProjectDetailPage: React.FC = () => {
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-slate-950 via-slate-900 to-copper-950 flex items-center justify-between p-6 sm:p-8 relative overflow-hidden">
             <div
-              className="absolute inset-0 opacity-15"
+              className="absolute inset-0 opacity-20"
               style={{
                 backgroundImage:
-                  'radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)',
-                backgroundSize: '20px 20px',
+                  'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.75) 1px, transparent 0)',
+                backgroundSize: '22px 22px',
               }}
             />
-            <div className="relative z-10 flex flex-col gap-1.5 max-w-xl">
-              <span className="text-[10px] font-mono uppercase tracking-widest text-amber-400 font-semibold">
+            <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-500/15 blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-24 left-1/3 w-64 h-64 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" />
+            <div className="relative z-10 flex flex-col gap-2 max-w-xl">
+              <span className="inline-flex w-fit items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm text-[10px] font-mono uppercase tracking-widest text-amber-300 font-semibold">
                 Hardware Engineering Project
               </span>
               <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
@@ -339,6 +341,17 @@ export const ProjectDetailPage: React.FC = () => {
                   project.objectives ||
                   'Hardware, PCB schematics, firmware and engineering deliverables.'}
               </p>
+            </div>
+            <div className="hidden md:flex relative z-10 flex-col items-end justify-center bg-white/5 border border-white/10 backdrop-blur-md rounded-xl px-5 py-3.5 text-right shrink-0">
+              <span className="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">
+                Completion
+              </span>
+              <span className="text-3xl font-bold font-mono tabular-nums text-white mt-0.5">
+                {progressPercent}%
+              </span>
+              <span className="text-[11px] font-mono tabular-nums text-amber-300/90 mt-0.5">
+                {doneTasks}/{totalTasks} tasks done
+              </span>
             </div>
           </div>
         )}

@@ -58,7 +58,11 @@ async def get_project_progress_report(
 
     report: list[ProjectProgressReport] = []
     for p in projects:
-        task_stmt = select(Task.status, func.count(Task.id)).where(Task.project_id == p.id).group_by(Task.status)
+        task_stmt = (
+            select(Task.status, func.count(Task.id))
+            .where(Task.project_id == p.id, Task.is_deleted == False)
+            .group_by(Task.status)
+        )
         task_res = await db.execute(task_stmt)
         total = 0
         done = 0
@@ -245,6 +249,7 @@ async def get_overdue_tasks_report(
         .where(
             Task.due_date < today,
             Task.status != TaskStatus.DONE,
+            Task.is_deleted == False,
         )
         .order_by(Task.due_date.asc())
     )

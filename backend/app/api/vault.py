@@ -31,8 +31,10 @@ from app.schemas.vault import (
 from app.services.audit_service import log_audit
 from app.services.storage_service import (
     MAX_FILE_BYTES,
+    check_quota,
     delete_file,
     save_file,
+    validate_extension,
     validate_file_content_type,
 )
 
@@ -201,8 +203,7 @@ async def delete_project_folder(
     files_res = await db.execute(select(ProjectVaultFile).where(ProjectVaultFile.folder_id == folder_id))
     files = files_res.scalars().all()
     for f in files:
-        file_path = os.path.join(settings.ATTACHMENT_STORAGE_PATH, f.stored_filename)
-        delete_file(file_path)
+        await delete_file(f.stored_filename)
 
     await db.delete(folder)
     await db.commit()
@@ -285,11 +286,16 @@ async def upload_vault_file(
     content = await file.read()
     file_size = len(content)
 
-    if file_size > MAX_FILE_BYTES:
-        raise ValidationError(f"File size exceeds maximum allowed size ({settings.ATTACHMENT_MAX_FILE_SIZE_MB}MB)")
+    clean_filename = os.path.basename(file.filename or "uploaded_file").replace("\x00", "").strip()
+    if not clean_filename:
+        raise ValidationError("Invalid filename")
 
-    clean_filename = os.path.basename(file.filename or "uploaded_file")
-    ext = clean_filename.split(".")[-1].lower() if "." in clean_filename else ""
+    # Enforce extension allowlist/blocklist, magic-byte content check, and quota
+    safe_ext = validate_extension(clean_filename)
+    validate_file_content_type(content[:4096], file.content_type or "application/octet-stream")
+    await check_quota(db, file_size)
+
+    ext = safe_ext
 
     # Use user-specified category if provided; only infer if omitted
     cat_val = category.lower() if category and category.lower() not in ("", "all") else ""
@@ -305,10 +311,10 @@ async def upload_vault_file(
         else:
             cat_val = "extra"
 
-    # Store file on disk
+    # Store file on disk using sanitized UUID filename and validated extension
     vault_dir = os.path.join(settings.ATTACHMENT_STORAGE_PATH, "vault", str(project_id))
     os.makedirs(vault_dir, exist_ok=True)
-    stored_name = f"vault_{uuid.uuid4().hex}_{clean_filename}"
+    stored_name = f"vault_{uuid.uuid4().hex}.{safe_ext}"
     rel_stored_name = os.path.join("vault", str(project_id), stored_name)
     full_path = os.path.join(settings.ATTACHMENT_STORAGE_PATH, rel_stored_name)
 
@@ -376,11 +382,16 @@ async def download_vault_file(
     if not os.path.exists(full_path):
         raise NotFoundError("Physical file asset is missing on server storage")
 
+    safe_download_name = os.path.basename(vault_file.filename or "download").replace('"', "").replace("\r", "").replace("\n", "")
     return FileResponse(
         path=full_path,
-        filename=vault_file.filename,
+        filename=safe_download_name,
         media_type=vault_file.content_type or "application/octet-stream",
-        headers={"X-Content-Type-Options": "nosniff"},
+        content_disposition_type="attachment",
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Content-Disposition": f'attachment; filename="{safe_download_name}"',
+        },
     )
 
 

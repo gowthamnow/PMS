@@ -14,11 +14,30 @@ export const AppLayout: React.FC = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-background text-text-primary flex">
+    <div className="min-h-screen bg-background text-text-primary flex relative overflow-x-clip">
+      {/* Subtle Ambient Background Depth */}
+      <div
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+        aria-hidden="true"
+      >
+        <div
+          className="absolute -top-[280px] left-[22%] w-[680px] h-[520px] rounded-full opacity-[0.07] dark:opacity-[0.11] blur-[120px]"
+          style={{
+            background: 'radial-gradient(circle, var(--accent-base) 0%, transparent 70%)',
+          }}
+        />
+        <div
+          className="absolute -top-[220px] -right-[160px] w-[580px] h-[520px] rounded-full opacity-[0.05] dark:opacity-[0.08] blur-[130px]"
+          style={{
+            background: 'radial-gradient(circle, #3B82F6 0%, transparent 70%)',
+          }}
+        />
+      </div>
+
       {/* Mobile Backdrop */}
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-30 bg-slate-950/60 backdrop-blur-[2px] lg:hidden transition-opacity"
           onClick={() => setIsMobileMenuOpen(false)}
           aria-hidden="true"
         />
@@ -34,8 +53,8 @@ export const AppLayout: React.FC = () => {
 
       {/* Main Content Shell */}
       <div
-        className={`flex-1 flex flex-col min-h-screen min-w-0 transition-all duration-200 pl-0 ${
-          isSidebarCollapsed ? 'lg:pl-[64px]' : 'lg:pl-[236px]'
+        className={`relative z-10 flex-1 flex flex-col min-h-screen min-w-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] pl-0 ${
+          isSidebarCollapsed ? 'lg:pl-[68px]' : 'lg:pl-[248px]'
         }`}
       >
         <TopNav
@@ -43,7 +62,7 @@ export const AppLayout: React.FC = () => {
           onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
         />
 
-        <main className="flex-1 mt-[56px] px-4 sm:px-6 py-6 max-w-[1440px] w-full mx-auto animate-fade-in">
+        <main className="flex-1 mt-[60px] px-4 sm:px-6 lg:px-8 py-6 max-w-[1440px] w-full mx-auto animate-fade-in">
           <Outlet />
         </main>
       </div>

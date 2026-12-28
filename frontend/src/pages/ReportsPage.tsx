@@ -95,26 +95,123 @@ export const ReportsPage: React.FC = () => {
     },
   ];
 
+  const totalProjects = progressList.length;
+  const totalTasksAll = progressList.reduce((acc: number, p: any) => acc + (p.total_tasks ?? 0), 0);
+  const completedTasksAll = progressList.reduce(
+    (acc: number, p: any) => acc + (p.completed_tasks ?? p.completed ?? 0),
+    0
+  );
+  const completionRate =
+    totalTasksAll > 0 ? Math.round((completedTasksAll / totalTasksAll) * 100) : 0;
+  const totalTeamHours = safeWorkloadData.reduce(
+    (acc: number, item: any) => acc + Number(item.hours_this_week ?? item.logged_hours ?? 0),
+    0
+  );
+
   return (
     <div className="flex flex-col gap-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-border">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border">
         <div>
-          <h1 className="text-xl font-semibold text-text-primary tracking-tight">
+          <h1 className="text-2xl font-semibold text-text-primary tracking-tight">
             Engineering Reports
           </h1>
-          <p className="text-xs text-text-secondary mt-0.5">
-            Deliverable metrics, team velocity, bench time tracking, and risk analysis.
+          <p className="text-xs text-text-secondary mt-1">
+            Deliverable metrics, team velocity, bench time tracking, and schedule risk analysis.
           </p>
         </div>
         <Button
           variant="secondary"
           size="sm"
-          leftIcon={<Download className="w-3.5 h-3.5" />}
+          leftIcon={<Download className="w-3.5 h-3.5 text-copper-600" />}
           onClick={() => handleExport(activeTab as any)}
+          className="shadow-subtle hover:border-copper-500/40"
         >
           Export {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)} CSV
         </Button>
+      </div>
+
+      {/* Executive KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="group bg-surface border border-border hover:border-border-strong rounded-xl p-4 shadow-card transition-all">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-text-muted">Active Projects</span>
+            <div className="w-8 h-8 rounded-lg bg-copper-50 border border-copper-200/60 dark:border-copper-500/30 flex items-center justify-center text-copper-600">
+              <FolderOpen className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold tracking-tight text-text-primary tabular-nums">
+              {totalProjects}
+            </span>
+            <span className="text-[11px] text-text-muted tabular-nums">
+              {totalTasksAll} total tasks
+            </span>
+          </div>
+        </div>
+
+        <div className="group bg-surface border border-border hover:border-border-strong rounded-xl p-4 shadow-card transition-all">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-text-muted">Completion Rate</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold tracking-tight text-text-primary tabular-nums">
+              {completionRate}%
+            </span>
+            <span className="text-[11px] text-text-muted tabular-nums">
+              {completedTasksAll} / {totalTasksAll} done
+            </span>
+          </div>
+        </div>
+
+        <div className="group bg-surface border border-border hover:border-border-strong rounded-xl p-4 shadow-card transition-all">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-text-muted">Team Hours (Week)</span>
+            <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200/70 dark:border-blue-800/50 flex items-center justify-center text-blue-600 dark:text-blue-400">
+              <Clock className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span className="text-2xl font-semibold tracking-tight text-text-primary tabular-nums">
+              {totalTeamHours.toFixed(totalTeamHours % 1 === 0 ? 0 : 1)}h
+            </span>
+            <span className="text-[11px] text-text-muted tabular-nums">
+              across {safeWorkloadData.length} engineers
+            </span>
+          </div>
+        </div>
+
+        <div className="group bg-surface border border-border hover:border-border-strong rounded-xl p-4 shadow-card transition-all">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-text-muted">Overdue Tasks</span>
+            <div
+              className={`w-8 h-8 rounded-lg border flex items-center justify-center ${
+                safeOverdueTasks.length > 0
+                  ? 'bg-red-50 dark:bg-red-950/40 border-red-200/70 dark:border-red-800/50 text-red-600 dark:text-red-400'
+                  : 'bg-surface-subtle border-border text-text-muted'
+              }`}
+            >
+              <AlertTriangle className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-2">
+            <span
+              className={`text-2xl font-semibold tracking-tight tabular-nums ${
+                safeOverdueTasks.length > 0
+                  ? 'text-red-600 dark:text-red-400'
+                  : 'text-text-primary'
+              }`}
+            >
+              {safeOverdueTasks.length}
+            </span>
+            <span className="text-[11px] text-text-muted">
+              {safeOverdueTasks.length === 0 ? 'All on schedule' : 'Needs attention'}
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Tabs */}

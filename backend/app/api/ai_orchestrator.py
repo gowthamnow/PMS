@@ -152,6 +152,34 @@ async def get_execution_endpoint(
     return await get_execution_by_id(execution_id, current_user, db)
 
 
+async def _verify_execution_access(
+    execution: AITaskExecution,
+    current_user: User,
+    db: AsyncSession,
+) -> None:
+    """
+    Ensures the caller is an Admin, belongs to the execution's workspace,
+    and is either the creator or a member of the execution's project.
+    """
+    if current_user.role == UserRole.ADMIN:
+        return
+
+    if current_user.workspace_id and execution.workspace_id:
+        if current_user.workspace_id != execution.workspace_id:
+            raise ForbiddenError("Access denied: Execution belongs to a different workspace")
+
+    if execution.creator_id == current_user.id:
+        return
+
+    mem_stmt = select(ProjectMember).where(
+        ProjectMember.project_id == execution.project_id,
+        ProjectMember.user_id == current_user.id,
+    )
+    mem = (await db.execute(mem_stmt)).scalar_one_or_none()
+    if not mem:
+        raise ForbiddenError("Access denied: You must be the execution owner or a project member")
+
+
 async def get_execution_by_id(execution_id: uuid.UUID, current_user: User, db: AsyncSession) -> AITaskExecutionResponse:
     stmt = (
         select(AITaskExecution)
@@ -169,10 +197,7 @@ async def get_execution_by_id(execution_id: uuid.UUID, current_user: User, db: A
     if not item:
         raise NotFoundError("Execution not found")
 
-    # Check permission
-    if current_user.role != UserRole.ADMIN and current_user.workspace_id and item.workspace_id:
-        if current_user.workspace_id != item.workspace_id:
-            raise ForbiddenError("Access denied: Execution belongs to a different workspace")
+    await _verify_execution_access(item, current_user, db)
 
     return AITaskExecutionResponse(
         id=item.id,
@@ -232,6 +257,8 @@ async def approve_plan(
     if not execution:
         raise NotFoundError("Execution not found")
 
+    await _verify_execution_access(execution, current_user, db)
+
     if not execution.plan:
         raise ValidationError("No plan has been formulated yet for this execution")
 
@@ -271,6 +298,8 @@ async def cancel_execution(
     if not execution:
         raise NotFoundError("Execution not found")
 
+    await _verify_execution_access(execution, current_user, db)
+
     execution.status = AIExecutionStatus.CANCELLED
     execution.completed_at = datetime.now(timezone.utc)
     execution.error_message = f"Cancelled by {current_user.username}"
@@ -291,6 +320,8 @@ async def retry_execution(
     execution = (await db.execute(stmt)).scalar_one_or_none()
     if not execution:
         raise NotFoundError("Execution not found")
+
+    await _verify_execution_access(execution, current_user, db)
 
     execution.status = AIExecutionStatus.QUEUED
     execution.retry_count += 1

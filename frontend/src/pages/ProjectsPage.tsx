@@ -27,6 +27,10 @@ import {
   Building2,
   ChevronLeft,
   ChevronRight,
+  FolderKanban,
+  Activity,
+  CheckCircle2,
+  TrendingUp,
 } from 'lucide-react';
 import { ProjectCard3D } from '../components/projects/ProjectCard3D';
 import { useForm } from 'react-hook-form';
@@ -230,6 +234,19 @@ export const ProjectsPage: React.FC = () => {
   const totalCount = data?.total || 0;
   const hasFilters = Boolean(search || statusFilter || workspaceFilter);
 
+  const activeProjectsCount = projects.filter((p) => p.status === 'ACTIVE').length;
+  const completedProjectsCount = projects.filter((p) => p.status === 'COMPLETED').length;
+  const avgProgress =
+    projects.length > 0
+      ? Math.round(
+          projects.reduce((acc, p) => {
+            const total = p.task_count || 0;
+            const done = p.completed_task_count || 0;
+            return acc + (total > 0 ? (done / total) * 100 : 0);
+          }, 0) / projects.length
+        )
+      : 0;
+
   const resetFilters = () => {
     setSearch('');
     setStatusFilter('');
@@ -274,6 +291,70 @@ export const ProjectsPage: React.FC = () => {
               Create Project
             </Button>
           )}
+        </div>
+      </div>
+
+      {/* KPI Summary Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="group bg-surface p-4 rounded-xl border border-border hover:border-border-strong shadow-subtle transition-all flex items-center justify-between">
+          <div>
+            <p className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
+              Total Projects
+            </p>
+            <p className="text-2xl font-semibold tracking-tight text-text-primary font-mono tabular-nums mt-1">
+              {isLoading ? '—' : totalCount}
+            </p>
+          </div>
+          <div className="w-10 h-10 rounded-lg bg-copper-50 border border-copper-200/60 dark:border-copper-700/30 flex items-center justify-center text-copper-700">
+            <FolderKanban className="w-4 h-4" />
+          </div>
+        </div>
+
+        <div className="group bg-surface p-4 rounded-xl border border-border hover:border-border-strong shadow-subtle transition-all flex items-center justify-between">
+          <div>
+            <p className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
+              Active Now
+            </p>
+            <p className="text-2xl font-semibold tracking-tight text-text-primary font-mono tabular-nums mt-1">
+              {isLoading ? '—' : activeProjectsCount}
+            </p>
+          </div>
+          <div className="w-10 h-10 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200/60 dark:border-blue-800/40 flex items-center justify-center text-blue-600 dark:text-blue-400">
+            <Activity className="w-4 h-4" />
+          </div>
+        </div>
+
+        <div className="group bg-surface p-4 rounded-xl border border-border hover:border-border-strong shadow-subtle transition-all flex items-center justify-between">
+          <div>
+            <p className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
+              Completed
+            </p>
+            <p className="text-2xl font-semibold tracking-tight text-text-primary font-mono tabular-nums mt-1">
+              {isLoading ? '—' : completedProjectsCount}
+            </p>
+          </div>
+          <div className="w-10 h-10 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/60 dark:border-emerald-800/40 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+            <CheckCircle2 className="w-4 h-4" />
+          </div>
+        </div>
+
+        <div className="group bg-surface p-4 rounded-xl border border-border hover:border-border-strong shadow-subtle transition-all flex items-center justify-between">
+          <div className="min-w-0 flex-1 pr-3">
+            <p className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">
+              Avg Progress
+            </p>
+            <div className="flex items-baseline gap-2 mt-1">
+              <p className="text-2xl font-semibold tracking-tight text-text-primary font-mono tabular-nums">
+                {isLoading ? '—' : `${avgProgress}%`}
+              </p>
+            </div>
+            <div className="mt-1.5 w-full">
+              <ProgressBar value={avgProgress} size="sm" showPercentage={false} />
+            </div>
+          </div>
+          <div className="w-10 h-10 rounded-lg bg-violet-50 dark:bg-violet-950/40 border border-violet-200/60 dark:border-violet-800/40 flex items-center justify-center text-violet-600 dark:text-violet-400 shrink-0">
+            <TrendingUp className="w-4 h-4" />
+          </div>
         </div>
       </div>
 

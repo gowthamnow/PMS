@@ -19,6 +19,7 @@ from app.core.exceptions import ForbiddenError, UnauthorizedError, ValidationErr
 from app.core.security import (
     create_access_token,
     get_password_hash,
+    get_real_client_ip,
     limiter,
     verify_password,
     verify_token,
@@ -37,6 +38,7 @@ from app.services.audit_service import log_audit
 from app.services.email_service import build_new_user_pending_approval_email, send_email
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+logger = logging.getLogger("engineering_pms.auth")
 
 
 @router.post("/login", response_model=Token)
@@ -73,7 +75,7 @@ async def login(
         data={"sub": str(user.id), "role": user.role.value, "username": user.username}
     )
 
-    client_ip = request.client.host if request.client else None
+    client_ip = get_real_client_ip(request)
     await log_audit(
         db=db,
         user_id=user.id,
@@ -116,6 +118,7 @@ async def get_current_user_profile(
 
 
 @router.post("/change-password")
+@limiter.limit("5/minute")
 async def change_password(
     request: Request,
     password_data: UserPasswordChange,
@@ -236,7 +239,8 @@ async def verify_google_id_token(credential: str) -> dict:
                 raise UnauthorizedError("Invalid or expired Google credential")
             data = resp.json()
     except httpx.RequestError as exc:
-        raise UnauthorizedError(f"Failed to communicate with Google token verification: {exc}")
+        logger.warning("Google token verification request failed: %s", exc)
+        raise UnauthorizedError("Unable to verify Google credential at this time")
 
     # Validate email verification
     if str(data.get("email_verified", "")).lower() != "true":
@@ -250,6 +254,7 @@ async def verify_google_id_token(credential: str) -> dict:
 
 
 @router.post("/google", response_model=GoogleAuthResponse)
+@limiter.limit("10/minute")
 async def google_login(
     request: Request,
     auth_data: GoogleAuthRequest,
@@ -407,7 +412,7 @@ async def google_login(
         data={"sub": str(user.id), "role": user.role.value, "username": user.username}
     )
 
-    client_ip = request.client.host if request.client else None
+    client_ip = get_real_client_ip(request)
     await log_audit(
         db=db,
         user_id=user.id,
@@ -430,7 +435,9 @@ async def google_login(
 
 
 @router.get("/lobby-status", response_model=LobbyStatusResponse)
+@limiter.limit("30/minute")
 async def get_lobby_status(
+    request: Request,
     email: str,
     lobby_token: Optional[str] = Query(None),
     db: AsyncSession = Depends(get_db),
@@ -484,7 +491,9 @@ async def get_lobby_status(
 
 
 @router.post("/lobby-resend-alert")
+@limiter.limit("5/minute")
 async def resend_lobby_alert(
+    request: Request,
     data: LobbyResendAlertRequest,
     db: AsyncSession = Depends(get_db),
 ):

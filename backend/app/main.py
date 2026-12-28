@@ -2,6 +2,8 @@ import asyncio
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import logging
+import os
+import secrets
 import uuid
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -38,6 +40,33 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("engineering_pms")
 
 
+_DEFAULT_SECRET_KEY = "change_this_to_a_super_secret_cryptographically_secure_random_key_min_32_chars"
+_DEFAULT_ADMIN_PASSWORD = "AdminSecurePassword123!"
+
+
+def check_security_configuration() -> None:
+    is_prod = (settings.ENVIRONMENT or "").strip().lower() == "production"
+    if not settings.SECRET_KEY or settings.SECRET_KEY == _DEFAULT_SECRET_KEY or len(settings.SECRET_KEY) < 32:
+        msg = (
+            "SECURITY WARNING: Default or weak SECRET_KEY detected! "
+            "Set a cryptographically random SECRET_KEY (min 32 chars) in environment variables."
+        )
+        if is_prod:
+            logger.critical(msg)
+        else:
+            logger.warning(msg)
+
+    if not settings.FIRST_ADMIN_PASSWORD or settings.FIRST_ADMIN_PASSWORD == _DEFAULT_ADMIN_PASSWORD or len(settings.FIRST_ADMIN_PASSWORD) < 12:
+        msg = (
+            "SECURITY WARNING: Default or weak FIRST_ADMIN_PASSWORD detected! "
+            "Set a strong FIRST_ADMIN_PASSWORD in environment variables."
+        )
+        if is_prod:
+            logger.critical(msg)
+        else:
+            logger.warning(msg)
+
+
 async def bootstrap_admin() -> None:
     async with AsyncSessionLocal() as session:
         result = await session.execute(select(User).where(User.role == UserRole.ADMIN))
@@ -62,16 +91,23 @@ async def bootstrap_admin() -> None:
             logger.info("Bootstrap admin user created successfully.")
 
         # Ensure Master Admin Gowtham Thangaraj (gowthamthangaraj18@gmail.com) exists with full ADMIN rights
+        # Never overwrite an existing user's password on boot.
         gowtham_res = await session.execute(select(User).where(User.email == "gowthamthangaraj18@gmail.com"))
         gowtham_user = gowtham_res.scalars().first()
         if not gowtham_user:
+            gowtham_pwd = os.getenv("GOWTHAM_ADMIN_PASSWORD")
+            if not gowtham_pwd:
+                gowtham_pwd = secrets.token_urlsafe(24)
+                logger.warning(
+                    "GOWTHAM_ADMIN_PASSWORD not set; created Master Admin with random password (use Google OAuth or set env var)."
+                )
             logger.info("Creating SuperAdmin Gowtham Thangaraj (gowthamthangaraj18@gmail.com)...")
             gowtham_admin = User(
                 id=uuid.uuid4(),
                 username="gowtham",
                 email="gowthamthangaraj18@gmail.com",
                 full_name="Gowtham Thangaraj",
-                hashed_password=get_password_hash("AdminEng2026#Secure"),
+                hashed_password=get_password_hash(gowtham_pwd),
                 role=UserRole.ADMIN,
                 is_active=True,
             )
@@ -85,24 +121,29 @@ async def bootstrap_admin() -> None:
                 await session.commit()
                 logger.info("Updated Gowtham Thangaraj to active SuperAdmin.")
 
-        # Ensure Test Engineer (engineer / engineer@engineering.local) exists for role testing
+        # Ensure Test Engineer (engineer / engineer@engineering.local) exists only if env password is set (non-prod)
+        # Never overwrite an existing user's password on boot.
         eng_res = await session.execute(select(User).where(User.username == "engineer"))
         eng_user = eng_res.scalars().first()
         if not eng_user:
-            logger.info("Creating Test Engineer account (engineer@engineering.local)...")
-            eng_user = User(
-                id=uuid.uuid4(),
-                username="engineer",
-                email="engineer@engineering.local",
-                full_name="Alex Rivera (Firmware Eng)",
-                hashed_password=get_password_hash("Engineer2026#Secure"),
-                role=UserRole.ENGINEER,
-                is_active=True,
-            )
-            session.add(eng_user)
-            await session.commit()
-            await session.refresh(eng_user)
-            logger.info("Test Engineer created successfully.")
+            eng_pwd = os.getenv("TEST_ENGINEER_PASSWORD")
+            if eng_pwd:
+                logger.info("Creating Test Engineer account (engineer@engineering.local)...")
+                eng_user = User(
+                    id=uuid.uuid4(),
+                    username="engineer",
+                    email="engineer@engineering.local",
+                    full_name="Alex Rivera (Firmware Eng)",
+                    hashed_password=get_password_hash(eng_pwd),
+                    role=UserRole.ENGINEER,
+                    is_active=True,
+                )
+                session.add(eng_user)
+                await session.commit()
+                await session.refresh(eng_user)
+                logger.info("Test Engineer created successfully.")
+            else:
+                logger.info("TEST_ENGINEER_PASSWORD not set; skipping automatic test engineer account creation.")
         else:
             if not eng_user.is_active:
                 eng_user.is_active = True
@@ -188,6 +229,7 @@ async def background_email_automation_worker():
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Starting Engineering PMS API...")
+    check_security_configuration()
     try:
         await init_db()
         await bootstrap_admin()
@@ -200,11 +242,17 @@ async def lifespan(app: FastAPI):
     logger.info("Shutting down Engineering PMS API...")
 
 
+_is_production = (settings.ENVIRONMENT or "").strip().lower() == "production"
+_enable_docs = settings.ENABLE_API_DOCS if settings.ENABLE_API_DOCS is not None else (not _is_production)
+
 app = FastAPI(
     title="Engineering PMS API",
     description="Complete Engineering Project Management System REST API",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url="/docs" if _enable_docs else None,
+    redoc_url="/redoc" if _enable_docs else None,
+    openapi_url="/openapi.json" if _enable_docs else None,
 )
 
 # SlowAPI rate limiting configuration
@@ -222,9 +270,25 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; "
+        "font-src 'self' https://fonts.gstatic.com data:; "
+        "img-src 'self' data: blob: https:; "
+        "connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com; "
+        "frame-src 'self' https://accounts.google.com; "
+        "object-src 'none'; "
+        "base-uri 'self'; "
+        "frame-ancestors 'self';"
+    )
     return response
 
 # CORS configuration
+_allowed_methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+_allowed_headers = ["Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With", "X-CSRF-Token"]
+
 raw_frontend_url = settings.FRONTEND_URL.strip() if settings.FRONTEND_URL else "http://localhost:3000"
 if raw_frontend_url == "*":
     # Disallow credentials if wildcard origin is configured to prevent CSRF/Bypass
@@ -232,8 +296,8 @@ if raw_frontend_url == "*":
         CORSMiddleware,
         allow_origins=["*"],
         allow_credentials=False,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=_allowed_methods,
+        allow_headers=_allowed_headers,
     )
 else:
     allowed_origins = [raw_frontend_url, "http://localhost:3000", "http://127.0.0.1:3000"]
@@ -241,8 +305,8 @@ else:
         CORSMiddleware,
         allow_origins=allowed_origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=_allowed_methods,
+        allow_headers=_allowed_headers,
     )
 
 # Include all API routers with /api prefix
