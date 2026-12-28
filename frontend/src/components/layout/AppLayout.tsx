@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { TopNav } from './TopNav';
+import { WorkspaceSkeleton } from '../ui/LoadingScreen';
 
 export const AppLayout: React.FC = () => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -63,7 +64,9 @@ export const AppLayout: React.FC = () => {
         />
 
         <main className="flex-1 mt-[60px] px-4 sm:px-6 lg:px-8 py-6 max-w-[1440px] w-full mx-auto animate-fade-in">
-          <Outlet />
+          <Suspense fallback={<WorkspaceSkeleton />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

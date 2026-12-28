@@ -13,28 +13,45 @@ export const Spinner: React.FC<SpinnerProps> = ({
   color = 'copper',
 }) => {
   const sizeClasses = {
-    xs: 'w-3 h-3 border-[1.5px]',
-    sm: 'w-4 h-4 border-2',
-    md: 'w-6 h-6 border-2',
-    lg: 'w-8 h-8 border-[2.5px]',
+    xs: 'w-3 h-3',
+    sm: 'w-4 h-4',
+    md: 'w-6 h-6',
+    lg: 'w-8 h-8',
   };
 
-  const colorClasses = {
-    copper: 'border-copper-600 border-t-transparent',
-    white: 'border-white border-t-transparent',
-    slate: 'border-slate-400 border-t-transparent',
+  const trackColorClasses = {
+    copper: 'stroke-copper-600/20',
+    white: 'stroke-white/25',
+    slate: 'stroke-slate-400/25',
+  };
+
+  const arcColorClasses = {
+    copper: 'stroke-copper-600',
+    white: 'stroke-white',
+    slate: 'stroke-slate-400',
   };
 
   return (
-    <div
+    <svg
       role="status"
       aria-label="Loading"
-      className={cn(
-        'animate-spin rounded-full inline-block',
-        sizeClasses[size],
-        colorClasses[color],
-        className
-      )}
-    />
+      viewBox="0 0 24 24"
+      fill="none"
+      className={cn('animate-spin inline-block shrink-0', sizeClasses[size], className)}
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="9.5"
+        strokeWidth="2.4"
+        className={trackColorClasses[color]}
+      />
+      <path
+        d="M12 2.5a9.5 9.5 0 0 1 9.5 9.5"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        className={arcColorClasses[color]}
+      />
+    </svg>
   );
 };
